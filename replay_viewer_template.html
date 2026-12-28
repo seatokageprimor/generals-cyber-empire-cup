@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generals 盃視覺化重播器</title>
+<style>
+  :root {
+    --bg: #0f111a; --panel: #161926; --panel2: #1d2132; --border: #2a3048;
+    --text: #e6e9f2; --muted: #8b94ad; --accent: #7c5cff;
+    --p0: #e05263; --p0-dim: #5e232c;
+    --p1: #3b82f6; --p1-dim: #1b3666;
+    --city: #4a5568; --mtn: #252b3b; --empty: #1c2130; --fog: #0b0d14;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 1rem; margin: 0; margin-right: 8px; letter-spacing: .5px; }
+  select, button, .file-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 0.85rem; cursor: pointer;
+  }
+  button:hover, select:hover, .file-btn:hover { border-color: var(--accent); }
+  button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .spacer { flex: 1; }
+  main {
+    flex: 1; display: grid; grid-template-columns: 1fr 310px; gap: 14px;
+    padding: 14px; max-width: 1400px; width: 100%; margin: 0 auto;
+  }
+  .board-card, .side-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  }
+  .board-wrap {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 460px; overflow: auto; background: #0b0d14; border-radius: 8px; padding: 8px;
+  }
+  canvas { display: block; border-radius: 4px; image-rendering: auto; }
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
+  }
+  .scrubber {
+    flex: 1; min-width: 180px; accent-color: var(--accent); cursor: pointer;
+  }
+  .step-badge { font-variant-numeric: tabular-nums; font-size: 0.85rem; color: var(--muted); min-width: 112px; text-align: right; }
+  .score-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+  }
+  .pcard {
+    border-radius: 8px; padding: 10px; border: 1px solid var(--border); background: var(--panel2);
+  }
+  .pcard.p0 { border-left: 4px solid var(--p0); }
+  .pcard.p1 { border-left: 4px solid var(--p1); }
+  .pcard .pname { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcard .pstat { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .pcard .pstat strong { color: var(--text); font-size: 0.95rem; }
+  .winner-banner {
+    padding: 8px 10px; border-radius: 8px; background: rgba(124,92,255,.16);
+    border: 1px solid var(--accent); font-size: 0.85rem; margin-bottom: 12px; text-align: center;
+  }
+  .chart-title { font-size: 0.78rem; color: var(--muted); margin: 8px 0 4px; display: flex; justify-content: space-between; }
+  svg.chart { width: 100%; height: 100px; background: #0e1019; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+  .hint { font-size: 0.74rem; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .pov-group { display: flex; gap: 4px; margin-bottom: 10px; }
+  .pov-group button { flex: 1; padding: 5px 6px; font-size: 0.78rem; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    .board-wrap { min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ 賽博帝國 Generals 盃重播器</h1>
+  <select id="matchSelect"></select>
+  <label class="file-btn">載入 JSON<input type="file" id="fileInput" accept=".json" style="display:none"></label>
+  <div class="spacer"></div>
+  <span style="font-size:.78rem;color:var(--muted);" id="metaText"></span>
+</header>
+
+<main>
+  <section class="board-card">
+    <div class="board-wrap" id="boardWrap">
+      <canvas id="board"></canvas>
+    </div>
+    <div class="controls">
+      <button id="btnStart" title="跳到開頭 (Home)">⏮</button>
+      <button id="btnPrev" title="上一步 (←)">◀</button>
+      <button id="btnPlay" class="active" title="播放 / 暫停 (Space)">▶ 播放</button>
+      <button id="btnNext" title="下一步 (→)">▶|</button>
+      <button id="btnEnd" title="跳到結尾 (End)">⏭</button>
+      <select id="speedSelect" title="播放速度">
+        <option value="2">2 步/秒</option>
+        <option value="5">5 步/秒</option>
+        <option value="12" selected>12 步/秒</option>
+        <option value="25">25 步/秒</option>
+        <option value="50">50 步/秒</option>
+      </select>
+      <input type="range" id="scrubber" class="scrubber" min="0" max="0" value="0">
+      <span class="step-badge" id="stepBadge">Step 0 / 0</span>
+    </div>
+  </section>
+
+  <aside class="side-card">
+    <div class="winner-banner" id="winnerBanner">準備播放…</div>
+    <div class="score-box">
+      <div class="pcard p0">
+        <div class="pname" id="p0Name">P0</div>
+        <div class="pstat"><span>領地</span><strong id="p0Land">1</strong></div>
+        <div class="pstat"><span>兵力</span><strong id="p0Army">1</strong></div>
+      </div>
+      <div class="pcard p1">
+        <div class="pname" id="p1Name">P1</div>
+        <div class="pstat"><span>領地</span><strong id="p1Land">1</strong></div>
+        <div class="pstat"><span>兵力</span><strong id="p1Army">1</strong></div>
+      </div>
+    </div>
+
+    <div class="chart-title"><span>視角／戰爭迷霧</span></div>
+    <div class="pov-group">
+      <button id="povAll" class="active" onclick="setPov(-1)">上帝全圖</button>
+      <button id="pov0" onclick="setPov(0)">紅方視角</button>
+      <button id="pov1" onclick="setPov(1)">藍方視角</button>
+    </div>
+
+    <div class="chart-title"><span>總兵力曲線</span><span>點擊跳轉</span></div>
+    <svg id="armyChart" class="chart" viewBox="0 0 280 100" preserveAspectRatio="none"></svg>
+
+    <div class="chart-title"><span>領地數曲線</span><span>點擊跳轉</span></div>
+    <svg id="landChart" class="chart" viewBox="0 0 280 100" preserveAspectRatio="none"></svg>
+
+    <div class="legend">
+      <span>👑 王城</span><span>🏰 城市</span><span>⛰ 山脈</span><span>▪ 迷霧</span>
+    </div>
+    <div class="hint">
+      快捷鍵：<code>Space</code> 播放/暫停 · <code>←/→</code> 單步 · <code>Home/End</code> 首尾。<br>
+      支援直接拖放 <code>export_replay.py</code> 匯出的 <code>.json</code> 到視窗播放。
+    </div>
+  </aside>
+</main>
+
+<script>
+const EMBEDDED = __EMBEDDED_REPLAYS__;
+let replays = Array.isArray(EMBEDDED) ? EMBEDDED : [];
+let curRep = null;
+let curStep = 0;
+let playing = false;
+let timer = null;
+let pov = -1; // -1 god, 0 P0, 1 P1
+let stateOwner = [];
+let stateArmy = [];
+let cachedStep = -1;
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const scrubber = document.getElementById('scrubber');
+const btnPlay = document.getElementById('btnPlay');
+const speedSelect = document.getElementById('speedSelect');
+
+function populateSelect() {
+  const sel = document.getElementById('matchSelect');
+  sel.innerHTML = replays.map((r, i) => `<option value="${i}">${r.title}</option>`).join('');
+  sel.onchange = () => loadReplay(replays[Number(sel.value)]);
+}
+
+function loadReplay(rep) {
+  stopPlay();
+  curRep = rep;
+  curStep = 0;
+  cachedStep = -1;
+  scrubber.max = rep.frames.length;
+  scrubber.value = 0;
+  document.getElementById('p0Name').textContent = `🔴 ${rep.name0}`;
+  document.getElementById('p1Name').textContent = `🔵 ${rep.name1}`;
+  document.getElementById('metaText').textContent = `${rep.H}×${rep.W} 地圖 · 共 ${rep.steps} 步`;
+  const wText = rep.winner === 0 ? `🏆 勝方：🔴 ${rep.name0}` : (rep.winner === 1 ? `🏆 勝方：🔵 ${rep.name1}` : '🤝 平手');
+  document.getElementById('winnerBanner').textContent = `${wText}（${rep.reason || 'end'} · ${rep.steps} 步）`;
+  buildCharts();
+  gotoStep(0);
+}
+
+function ensureState(target) {
+  if (!curRep) return;
+  if (cachedStep === -1 || target < cachedStep) {
+    stateOwner = curRep.init_owner.slice();
+    stateArmy = curRep.init_army.slice();
+    cachedStep = 0;
+  }
+  while (cachedStep < target) {
+    const deltas = curRep.frames[cachedStep][0];
+    for (let i = 0; i < deltas.length; i++) {
+      const d = deltas[i];
+      stateOwner[d[0]] = d[1];
+      stateArmy[d[0]] = d[2];
+    }
+    cachedStep++;
+  }
+}
+
+function computeVisible(player) {
+  const H = curRep.H, W = curRep.W;
+  const vis = new Uint8Array(H * W);
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      if (stateOwner[r * W + c] === player) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < H && nc >= 0 && nc < W) vis[nr * W + nc] = 1;
+          }
+        }
+      }
+    }
+  }
+  return vis;
+}
+
+function gotoStep(s) {
+  if (!curRep) return;
+  curStep = Math.max(0, Math.min(curRep.frames.length, s));
+  ensureState(curStep);
+  scrubber.value = curStep;
+  const turn = Math.floor(curStep / 2);
+  document.getElementById('stepBadge').textContent = `S${curStep}/${curRep.frames.length} · T${turn}`;
+  const sc = curRep.scores[curStep] || [0, 0, 0, 0];
+  document.getElementById('p0Land').textContent = sc[0];
+  document.getElementById('p0Army').textContent = sc[1];
+  document.getElementById('p1Land').textContent = sc[2];
+  document.getElementById('p1Army').textContent = sc[3];
+  renderBoard();
+  updateChartCursor();
+}
+
+function renderBoard() {
+  const H = curRep.H, W = curRep.W;
+  const wrap = document.getElementById('boardWrap');
+  const maxW = Math.max(320, wrap.clientWidth - 20);
+  const maxH = Math.max(320, Math.min(window.innerHeight - 210, 680));
+  const cell = Math.max(18, Math.min(40, Math.floor(Math.min(maxW / W, maxH / H))));
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * cell * dpr;
+  canvas.height = H * cell * dpr;
+  canvas.style.width = `${W * cell}px`;
+  canvas.style.height = `${H * cell}px`;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const vis = pov >= 0 ? computeVisible(pov) : null;
+  const mv0 = curStep > 0 ? curRep.frames[curStep - 1][1] : null;
+  const mv1 = curStep > 0 ? curRep.frames[curStep - 1][2] : null;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      const idx = r * W + c;
+      const t = curRep.terrain[idx];
+      const o = stateOwner[idx];
+      const a = stateArmy[idx];
+      const x = c * cell, y = r * cell;
+      const inFog = vis && !vis[idx];
+
+      if (inFog) {
+        ctx.fillStyle = '#0e111a';
+        ctx.fillRect(x, y, cell, cell);
+        ctx.strokeStyle = '#191d2b';
+        ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+        if (t === 1 || t === 2) {
+          ctx.fillStyle = '#333c52';
+          ctx.font = `${Math.floor(cell * 0.45)}px sans-serif`;
+          ctx.fillText(t === 1 ? '▲' : '■', x + cell / 2, y + cell / 2 + 1);
+        }
+        continue;
+      }
+
+      if (t === 1) ctx.fillStyle = '#262d40';
+      else if (o === 0) ctx.fillStyle = t === 3 ? '#c93347' : (t === 2 ? '#b83b4d' : '#a83645');
+      else if (o === 1) ctx.fillStyle = t === 3 ? '#2563eb' : (t === 2 ? '#2c68db' : '#255bb8');
+      else if (t === 2) ctx.fillStyle = '#475066';
+      else ctx.fillStyle = '#1d2232';
+
+      ctx.fillRect(x, y, cell, cell);
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+
+      if (t === 1) {
+        ctx.fillStyle = '#5c6680';
+        ctx.font = `${Math.floor(cell * 0.52)}px sans-serif`;
+        ctx.fillText('▲', x + cell / 2, y + cell / 2 + 1);
+      } else {
+        if (t === 3) {
+          ctx.fillStyle = 'rgba(255,224,102,0.28)';
+          ctx.font = `${Math.floor(cell * 0.72)}px sans-serif`;
+          ctx.fillText('♛', x + cell / 2, y + cell / 2 + 1);
+        } else if (t === 2) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
+          ctx.lineWidth = 1;
+        }
+        if (a > 0 || o >= 0) {
+          ctx.fillStyle = (o >= 0) ? '#ffffff' : '#d1d5db';
+          const fs = a >= 1000 ? 0.28 : (a >= 100 ? 0.34 : 0.41);
+          ctx.font = `700 ${Math.max(9, Math.floor(cell * fs))}px "Segoe UI", sans-serif`;
+          ctx.fillText(String(a), x + cell / 2, y + cell / 2 + 0.5);
+        }
+      }
+    }
+  }
+
+  // Draw subtle arrows for last step moves
+  const drawArrow = (mv, color, ownerId) => {
+    if (!mv) return;
+    const [r, c, d] = mv;
+    const idx = r * W + c;
+    if (vis && !vis[idx] && pov !== ownerId) return;
+    const dr = d === 'U' ? -1 : d === 'D' ? 1 : 0;
+    const dc = d === 'L' ? -1 : d === 'R' ? 1 : 0;
+    const x1 = (c + 0.5) * cell, y1 = (r + 0.5) * cell;
+    const x2 = (c + dc * 0.65 + 0.5) * cell, y2 = (r + dr * 0.65 + 0.5) * cell;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x2, y2, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 1;
+  };
+  drawArrow(mv0, 'rgba(255,210,210,0.9)', 0);
+  drawArrow(mv1, 'rgba(200,225,255,0.9)', 1);
+}
+
+function buildCharts() {
+  const n = curRep.scores.length;
+  const draw = (svgId, idx0, idx1) => {
+    const svg = document.getElementById(svgId);
+    let maxV = 1;
+    for (const sc of curRep.scores) maxV = Math.max(maxV, sc[idx0], sc[idx1]);
+    const path = (idx) => curRep.scores.map((sc, i) => {
+      const x = (i / Math.max(1, n - 1)) * 280;
+      const y = 94 - (sc[idx] / maxV) * 86;
+      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    svg.innerHTML =
+      `<path d="${path(idx0)}" fill="none" stroke="#e05263" stroke-width="1.8"/>` +
+      `<path d="${path(idx1)}" fill="none" stroke="#3b82f6" stroke-width="1.8"/>` +
+      `<line id="${svgId}Cur" x1="0" y1="0" x2="0" y2="100" stroke="#ffffff" stroke-width="1" stroke-dasharray="3,2" opacity="0.7"/>`;
+    svg.onclick = (e) => {
+      const rect = svg.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      gotoStep(Math.round(frac * (n - 1)));
+    };
+  };
+  draw('armyChart', 1, 3);
+  draw('landChart', 0, 2);
+}
+function updateChartCursor() {
+  if (!curRep) return;
+  const x = (curStep / Math.max(1, curRep.scores.length - 1)) * 280;
+  for (const id of ['armyChartCur', 'landChartCur']) {
+    const el = document.getElementById(id);
+    if (el) { el.setAttribute('x1', x); el.setAttribute('x2', x); }
+  }
+}
+
+function setPov(p) {
+  pov = p;
+  document.getElementById('povAll').classList.toggle('active', p === -1);
+  document.getElementById('pov0').classList.toggle('active', p === 0);
+  document.getElementById('pov1').classList.toggle('active', p === 1);
+  if (curRep) renderBoard();
+}
+
+function startPlay() {
+  if (!curRep) return;
+  if (curStep >= curRep.frames.length) gotoStep(0);
+  playing = true;
+  btnPlay.textContent = '⏸ 暫停';
+  const tick = () => {
+    if (!playing) return;
+    if (curStep >= curRep.frames.length) return stopPlay();
+    gotoStep(curStep + 1);
+    const delay = Math.max(16, Math.round(1000 / Number(speedSelect.value)));
+    timer = setTimeout(tick, delay);
+  };
+  tick();
+}
+function stopPlay() {
+  playing = false;
+  if (timer) { clearTimeout(timer); timer = null; }
+  btnPlay.textContent = '▶ 播放';
+}
+
+btnPlay.onclick = () => playing ? stopPlay() : startPlay();
+document.getElementById('btnStart').onclick = () => { stopPlay(); gotoStep(0); };
+document.getElementById('btnPrev').onclick = () => { stopPlay(); gotoStep(curStep - 1); };
+document.getElementById('btnNext').onclick = () => { stopPlay(); gotoStep(curStep + 1); };
+document.getElementById('btnEnd').onclick = () => { stopPlay(); gotoStep(curRep ? curRep.frames.length : 0); };
+scrubber.oninput = () => { stopPlay(); gotoStep(Number(scrubber.value)); };
+window.addEventListener('resize', () => { if (curRep) renderBoard(); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); playing ? stopPlay() : startPlay(); }
+  else if (e.code === 'ArrowLeft') { stopPlay(); gotoStep(curStep - 1); }
+  else if (e.code === 'ArrowRight') { stopPlay(); gotoStep(curStep + 1); }
+  else if (e.code === 'Home') { stopPlay(); gotoStep(0); }
+  else if (e.code === 'End') { stopPlay(); gotoStep(curRep ? curRep.frames.length : 0); }
+});
+
+function loadCustomFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(String(reader.result));
+      replays.unshift(obj);
+      populateSelect();
+      document.getElementById('matchSelect').value = '0';
+      loadReplay(obj);
+    } catch (err) {
+      alert('無法讀取重播 JSON：' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+document.getElementById('fileInput').onchange = (e) => loadCustomFile(e.target.files[0]);
+document.body.addEventListener('dragover', (e) => e.preventDefault());
+document.body.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) loadCustomFile(e.dataTransfer.files[0]);
+});
+
+if (replays.length > 0) {
+  populateSelect();
+  loadReplay(replays[0]);
+} else {
+  document.getElementById('winnerBanner').textContent = '請載入 replay JSON 檔案';
+}
+</script>
+</body>
+</html>

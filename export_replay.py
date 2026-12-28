@@ -135,6 +135,8 @@ def main() -> int:
         return 0
 
     featured = [
+        ("custom_bots/hakimi_bot_v4.py", "bots/GPT.py", 42, True),
+        ("custom_bots/hakimi_bot_v4.py", "custom_bots/monk_bot_v4.py", 100, False),
         ("custom_bots/hakimi_bot_v2.py", "custom_bots/claude_bot.py", 42, False),
         ("custom_bots/hakimi_bot_v2.py", "custom_bots/monk_bot_v2.py", 42, False),
         ("custom_bots/monk_bot_v2.py", "custom_bots/claude_bot.py", 42, False),

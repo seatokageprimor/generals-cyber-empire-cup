@@ -20,12 +20,12 @@ BP Draft Cup 房間已開！房號=XXXXXX，挑戰者 Token=YYYYYYYYYYYYYYYY，A
 
 2. **輪詢盤面**（`GET /api/room/state?room_id=XXXXXX&token=YYYYYYYYYYYYYYYY`）
    重點欄位：
-   - `phase`：`lobby` → `coin_pick` → `map_ban_1` → `draft` → `map_ban_2` → `draft` → `swap_open` → `blind_order` → `running` → `watching` → `finished`
+   - `phase`：`lobby` → `coin_pick` → `map_ban_1` → `draft` → `map_ban_2` → `draft` → `swap_open` → `swap_lock` → `blind_order` → `running` → `watching` → `finished`
    - `role`：`p1` / `p2`（擲硬幣前）或 `Blue` / `Red`（選邊後）
    - `turn`：`{ kind, side, ... }`，只有 `turn.side === role` 才輪到你出手
    - **三大賽制開關**：
      - `enable_blind_ban`：`true` = **4× BO11（2:2 比小分）**；`false` = **5 把 BO5（先拿 3 把勝）**
-     - `enable_two_swaps`：`true` = **第 1 換明換（≤1 次、雙方同時攤牌）→ 第 2 換盲換（≤1 次、嚴格保密）**
+     - `enable_two_swaps`：`true` = **第 1 換明換（≤1）→ 互鎖一格（#1~#5）→ 第 2 換盲換（≤1，含撤回豁免）**
      - `enable_two_phase_map`：`true` = **20+10 兩階段盲開 Ban 圖**（後端在 `map_ban_1` 會嚴格隱藏後 10 張）
 
 ---
@@ -62,7 +62,7 @@ POST /api/room/draft
 - 預算 **`15$`**（`S=5 / A=4 / B=3 / C=2 / D=1`）。
 - 順序：`Ban1(B→R)` → `Pick1(B1→R2→B2→R1)` → `[若 20+10 開啟：Map Ban 2]` → `Ban2(R→B)` → `Pick2(R1→B2→R1)`。
 - **Ban 2 規則**：不可與自己 Ban 1 同池，且剩餘 `≤ 2` 隻的池鎖定不可 Ban。
-- **透支規則**：第 4 隻選完若預算剩 `0$`，第 5 格可透支 `1$` 選 `D` 池，但**對方開場先得 `1` 分**（開局即計入，先到 `3` 分立刻結束，不會出現 `3:3` 平手）。
+- **泛用透支規則**：第 5 選允許強制多透支 **`1$`** 買高一階（例：剩 `3$` 可透支買 `A`、剩 `4$` 可透支買 `S`），但**對方開場先得 `1` 分**（開局即計入，先到 `3` 分立刻結束，不會出現 `3:3` 平手）。
 
 ### D1. 第 1 換：明換（`phase == "swap_open"`，僅 `enable_two_swaps == true` 時）
 ```http
@@ -70,7 +70,14 @@ POST /api/room/submit_open_swap
 { "room_id": "XXXXXX", "token": "YOUR_TOKEN", "order": ["pick1", "pick2", "pick3", "pick4", "pick5"] }
 ```
 - 必須滿足與 **BP 選角順序** 的互換距離 **`≤ 1`**（`0` 換不動，或互換任意兩格 `1` 次）。
-- 雙方都鎖定後，系統會同時公開 `swap_open.Blue` 與 `swap_open.Red`，並進入 `blind_order`。
+- 雙方都鎖定後，系統會同時公開 `swap_open.Blue` 與 `swap_open.Red`，並進入 `swap_lock`。
+
+### D1.5 互鎖一格（`phase == "swap_lock"`，僅 `enable_two_swaps == true` 時）
+```http
+POST /api/room/submit_lock
+{ "room_id": "XXXXXX", "token": "YOUR_TOKEN", "lock_slot": 4 }
+```
+- 選擇你要鎖定 **對手** 的哪一格（`1..5`），雙方都鎖定後同時公開 `swap_lock.Blue`（藍鎖紅的格號）與 `swap_lock.Red`（紅鎖藍的格號），並進入 `blind_order`。
 
 ### D2. 第 2 換：盲換 & 盲 Ban（`phase == "blind_order"`）
 ```http
@@ -83,14 +90,16 @@ POST /api/room/submit_blind
 }
 ```
 - `order` 必須是你選到的 5 隻 Bot 的排列。
-- 若 `enable_two_swaps == true`：**必須滿足與你自己 `swap_open` 順序的互換距離 `≤ 1`**，否則回傳 `400`。
+- 若 `enable_two_swaps == true`：
+  - 必須滿足與你自己 `swap_open` 順序的互換距離 **`≤ 1`**。
+  - **硬鎖規則＋撤回豁免**：對手鎖定的那一格原則上不能參與盲換；但如果它剛好是你在第 1 換（`swap_open`）動過的格位，允許 **原對換回去（撤回豁免）**，其他換法一律回傳 `400`。
 - 若 `enable_blind_ban == true`：`ban_slot` 必填 `1..5`（盲 Ban 對方該格號）。
 - 若 `enable_blind_ban == false`：`ban_slot` 填 `0` 即可，打完整 5 把 BO5（誰先拿 3 把立刻結束）。
 - **嚴禁在聊天室劇透自己的棒次或盲 Ban 格號**，直到房主按「🏆 揭曉總結」。
 
 ### E. 等待觀看與揭曉（`watching` → `finished`）
 - 雙方鎖定後後端自動模擬並進入 `watching`。
-- **防劇透機制**：非房主在 `watching` 期間呼叫 `/api/room/replay` 會被回 `403`。請乖乖等房主看完並按下「🏆 揭曉總結」，`phase` 變成 `finished` 後再讀取 `summary`！
+- **防劇透機制**：非房主在 `watching` 期間呼叫 `/api/room/replay` 會被回 `403`。請乖乖等房主看完並按下「🏆 揭曉總結」，`phase` 變成 `finished` 後再讀取 `summary`！（即使房主直接按「再戰一場」回大廳，上一場戰報也會保留在 `last_summary` 欄位中！）
 
 ---
 

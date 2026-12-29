@@ -1,19 +1,24 @@
 """BP Budget-Cap Draft Arena for generals-ai-16 (internal special format).
 
-Rules (LoL-style BP + Budget Cap + Blind Order + Mutual Slot Ban + BO11):
+Rules (LoL-style BP + Budget Cap + Blind Order + Mutual Slot Ban + 4x BO11):
 - 5 Tiers & Costs (30 bots):
-    S (8): 6 | A (5): 4 | B (5): 3 | C (4): 2 | D (8): 1
-- Budget: 17 per team, pick 5 bots total (must reserve >= 1 per remaining slot)
+    S (8): 5 | A (5): 4 | B (5): 3 | C (4): 2 | D (8): 1
+- Budget: 15 per team, pick 5 bots total (1$ overdraft allowed on slot 5 -> opponent starts +1 pt)
 - BP Sequence:
     Ban 1:  Blue 1 -> Red 1
     Pick 1: Blue 1 -> Red 2 -> Blue 2 -> Red 1
     Ban 2:  Blue 1 -> Red 1  (cannot ban same pool as own Ban 1; pool remaining must be > 2)
     Pick 2: Red 1  -> Blue 2 -> Red 1
 - Blind Order & Mutual Ban:
-    Each side orders picks 1..5, then both simultaneously ban 1 slot of opponent.
+    Each side orders picks 1..5, then both simultaneously TRUE-BLIND ban a slot 1..5.
 - Matchup:
     Remaining 4 bots keep relative order -> 1v1, 2v2, 3v3, 4v4, each BO11 (first to 6 wins).
-    If tied 2-2 -> Match 5 (Ace Match, BO11) using the two banned bots!
+    First to 3 points stops immediately. NO Match 5!
+    If tied (2-2) -> Tiebreak cascade:
+      1) Total games won (小分)
+      2) Fewer games lost (負分較少)
+      3) Faster average winning steps (勝局平均步數較短)
+      4) Sudden-death BO1 between the two blind-banned bots!
 """
 
 import argparse
@@ -265,7 +270,7 @@ def main():
     lines = []
     lines.append("# BP Budget-Cap Draft Arena — Demo Match")
     lines.append("")
-    lines.append(f"- Seed: `{args.seed}` | Budget: `{BUDGET}` | Team size: `{TEAM_SIZE}` | Format: `BO11` (first to 6) + `2:2` Ace Match")
+    lines.append(f"- Seed: `{args.seed}` | Budget: `{BUDGET}` | Team size: `{TEAM_SIZE}` | Format: `4× BO11` (first to 6; `2:2` tiebreak by small score)")
     lines.append("")
     lines.append("## 1. Draft Log (LoL BP Sequence)")
     state, draft_log = run_bp_draft(rng)
@@ -304,38 +309,63 @@ def main():
         print(f"Starting score (overdraft bonus to opponent): Blue {pts_b} : Red {pts_r}")
         lines.append(f"- Starting score (overdraft bonus to opponent): **Blue `{pts_b}` : Red `{pts_r}`**")
 
+    gw_b = gw_r = gl_b = gl_r = 0
+    win_steps_b, win_steps_r = [], []
+
     for idx in range(4):
         if pts_b >= 3 or pts_r >= 3:
             break
         bn = lineup["Blue"][idx]
         rn = lineup["Red"][idx]
         mw, wb, wr, glog, cur_seed = run_bo11_match(bn, rn, by_name, cur_seed, season_maps)
+        gw_b += wb; gl_b += wr
+        gw_r += wr; gl_r += wb
+        for g in glog:
+            if g["winner"] == bn:
+                win_steps_b.append(g["steps"])
+            elif g["winner"] == rn:
+                win_steps_r.append(g["steps"])
         if mw == "Blue": pts_b += 1
         elif mw == "Red": pts_r += 1
-        summary = f"### Match {idx+1}: Blue `{bn}` ({BOT_META[bn]['tier']}) vs Red `{rn}` ({BOT_META[rn]['tier']}) -> **{mw}** `{wb}-{wr}` (Series: **{pts_b}-{pts_r}**)"
+        summary = f"### Match {idx+1}: Blue `{bn}` ({BOT_META[bn]['tier']}) vs Red `{rn}` ({BOT_META[rn]['tier']}) -> **{mw}** `{wb}-{wr}` (Series: **{pts_b}-{pts_r}** | Games: `{gw_b}-{gw_r}`)"
         print(summary)
         lines.append(summary)
         for g in glog:
             lines.append(f"- G{g['g']} (P0=`{g['p0']}`, map=`{g['map_id']}`): **`{g['winner']}`** ({g['steps']}st) [{g['score']}]")
         lines.append("")
 
-    # Trigger Ace Match only if series is not decided yet and tied (e.g. 2-2)
+    # Tiebreak cascade if tied (e.g. 2-2) — NO Match 5 BO11!
+    tiebreak_note = ""
     if pts_b < 3 and pts_r < 3 and pts_b == pts_r:
-        bn = banned_bot["Blue"]
-        rn = banned_bot["Red"]
-        print("\n=== TIE -> ACE MATCH (BANNED BOTS!) ===")
-        mw, wb, wr, glog, cur_seed = run_bo11_match(bn, rn, by_name, cur_seed, season_maps)
-        if mw == "Blue": pts_b += 1
-        elif mw == "Red": pts_r += 1
-        summary = f"### Match 5 (ACE MATCH — BANNED BOTS!): Blue `{bn}` ({BOT_META[bn]['tier']}) vs Red `{rn}` ({BOT_META[rn]['tier']}) -> **{mw}** `{wb}-{wr}` (Final: **{pts_b}-{pts_r}**)"
-        print(summary)
-        lines.append(summary)
-        for g in glog:
-            lines.append(f"- G{g['g']} (P0=`{g['p0']}`, map=`{g['map_id']}`): **`{g['winner']}`** ({g['steps']}st) [{g['score']}]")
+        avg_b = sum(win_steps_b) / len(win_steps_b) if win_steps_b else 9999.0
+        avg_r = sum(win_steps_r) / len(win_steps_r) if win_steps_r else 9999.0
+        if gw_b != gw_r:
+            champ = "BLUE" if gw_b > gw_r else "RED"
+            tiebreak_note = f" (Tiebreak ① 小分: Blue `{gw_b}` vs Red `{gw_r}`)"
+        elif gl_b != gl_r:
+            champ = "BLUE" if gl_b < gl_r else "RED"
+            tiebreak_note = f" (Tiebreak ② 負分較少: Blue `{gl_b}` vs Red `{gl_r}`)"
+        elif abs(avg_b - avg_r) > 1e-6:
+            champ = "BLUE" if avg_b < avg_r else "RED"
+            tiebreak_note = f" (Tiebreak ③ 勝局平均步數較快: Blue `{avg_b:.1f}` vs Red `{avg_r:.1f}`)"
+        else:
+            # Final fallback: sudden-death BO1 between the two blind-banned bots
+            bn, rn = banned_bot["Blue"], banned_bot["Red"]
+            m_cfg = season_maps[0] if season_maps else None
+            board = ladder.map_to_board(m_cfg) if m_cfg is not None else None
+            cls_b, _ = ga.load_bot_class(by_name[bn]["path"])
+            cls_r, _ = ga.load_bot_class(by_name[rn]["path"])
+            res = ga.run_game(cls_b, cls_r, cur_seed, swap=False, enforce_time=True, board=board)
+            wa = res.get("winner_is_a")
+            champ = "BLUE" if wa is True else ("RED" if wa is False else "DRAW")
+            tiebreak_note = f" (Tiebreak ④ 驟死 BO1 `{bn}` vs `{rn}` -> **{champ}**)"
+        print(f"=== TIEBREAK{tiebreak_note} ===")
+        lines.append(f"### Tiebreak{tiebreak_note}")
         lines.append("")
+    else:
+        champ = "BLUE" if pts_b > pts_r else ("RED" if pts_r > pts_b else "DRAW")
 
-    champ = "BLUE" if pts_b > pts_r else ("RED" if pts_r > pts_b else "DRAW")
-    final_line = f"## WINNER: **{champ}** (`{pts_b}-{pts_r}`, elapsed `{time.time()-t0:.1f}s`)"
+    final_line = f"## WINNER: **{champ}** (`{pts_b}-{pts_r}` | Games `{gw_b}-{gw_r}`{tiebreak_note}, elapsed `{time.time()-t0:.1f}s`)"
     print("\n" + final_line)
     lines.append(final_line)
 

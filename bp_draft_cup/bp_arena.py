@@ -261,15 +261,20 @@ def main():
     for m in drawn_30:
         type_cnt_30[m["type"]] += 1
 
-    # Map Ban Phase: Blue & Red alternate banning 5 maps each (duplicate ban = empty/wasted ban)
+    # Map Ban Phase: Blue & Red alternate banning 5 maps each
+    # Own duplicate is disallowed; banning a map the OPPONENT already banned = empty/wasted ban
+    banned_by_side = {"Blue": set(), "Red": set()}
     banned_map_ids = set()
     map_ban_log = []
     drawn_ids = [m["id"] for m in drawn_30]
     for r_idx in range(5):
         for side in ("Blue", "Red"):
-            pick_id = rng.choice(drawn_ids)
-            if pick_id in banned_map_ids:
-                map_ban_log.append(f"  [MapBan {r_idx+1}] {side} BAN `{pick_id}` -> **(重複・空 Ban!)**")
+            opp = "Red" if side == "Blue" else "Blue"
+            own_pool = [mid for mid in drawn_ids if mid not in banned_by_side[side]]
+            pick_id = rng.choice(own_pool)
+            banned_by_side[side].add(pick_id)
+            if pick_id in banned_by_side[opp]:
+                map_ban_log.append(f"  [MapBan {r_idx+1}] {side} BAN `{pick_id}` -> **(撞到對方已 Ban・空 Ban!)**")
             else:
                 banned_map_ids.add(pick_id)
                 mtype = next(m["type"] for m in drawn_30 if m["id"] == pick_id)

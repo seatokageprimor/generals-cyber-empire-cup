@@ -126,6 +126,27 @@ ladder_system/
 
 ---
 
+## 三季總冠軍殿堂（NBA `2-2-1-1-1` BO7 季後賽）
+
+| 賽季 | 賽制與地圖 | 例行賽 #1 | 總冠軍（種子） | 總決賽戰況 | 備註 |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **Season 1** | 固定輪換 `3,900g`／隨機圖 | `monk_bot_v7` | **`#4 monk_bot_v6`** | `4–3` 勝 `#7 hakimi_chimera_b` | 連打三個搶七（`4–3` / `4–3` / `4–3`）鐵血封王，[s1_playoffs.md](results/s1_playoffs.md) |
+| **Season 2** | **`bo3-coin`** `2,082g`／隨機圖 | `hakimi_bot_v4` | **`#2 hakimi_chimera_b`** | `4–3` 勝 `#4 monk_bot_v6` | `1–3` 絕境大逆轉復仇 S1 總決賽！[s2_leaderboard.md](results/s2_leaderboard.md) · [s2_playoffs.md](results/s2_playoffs.md) |
+| **Season 3** | **`bo3-coin` + 100 抽 30 圖池** `2,062g` | `hakimi_bot_v4` | **`#1 hakimi_bot_v4`** | **`4–0`** 勝 `#7 protoss_8bg_v1` | **史上唯一 `12–0` 完美橫掃雙冠王！** 本季圖偏大圖窄口（`macro_wide 10 / choke_fort 7 / macro_rich 6 / standard 4 / rush_open 3`），[s3_leaderboard.md](results/s3_leaderboard.md) · [s3_playoffs.md](results/s3_playoffs.md) |
+
+### 100 張戰術地圖庫（`map_pool_100.json` / `build_map_pool.py`）
+- 內建 5 大戰術類型 × 20 張＝100 張：`rush_open`、`choke_fort`、`macro_rich`、`macro_wide`、`standard`。
+- 開季使用 `--map-pool map_pool_100.json --season-maps 30` **純隨機抽 30 張**（不卡每類張數），且每個 `BO3` / `BO7` 系列賽內**不重複抽圖**。
+
+```powershell
+# 開新賽季（100 抽 30 圖池 + bo3-coin + 60 輪）
+python ladder.py --dir ladder_s3 init --pool top30 --rounds 60 --mode bo3-coin --map-pool map_pool_100.json --season-maps 30 --workers 4 --seed-base 50000 --reset
+# Top 8 NBA BO7 季後賽（自動沿用當季 30 張圖池）
+python ladder.py --dir ladder_s3 playoffs --seed-base 60000
+```
+
+---
+
 ## 其他兩份對照池與終極正賽裁決
 
 ### 🏆 王座正賽：300g/pair 終極裁決（`seed 10000–10149` 互換，全數 `err=0, ot=0`）

@@ -254,23 +254,42 @@ def main():
     rng = random.Random(args.seed)
     by_name = resolve_registry_by_name()
 
-    # Load stratified 30-map pool
+    # Draw 30 random maps from map_pool_100.json (uniform random)
     maps = ladder.load_map_library(os.path.join(ROOT, "map_pool_100.json"))
-    by_type = defaultdict(list)
-    for m in maps:
-        by_type[m["type"]].append(m)
-    season_maps = []
-    used = set()
-    for t in sorted(by_type):
-        for m in rng.sample(by_type[t], min(4, len(by_type[t]))):
-            season_maps.append(m); used.add(m["id"])
-    rem = [m for m in maps if m["id"] not in used]
-    season_maps.extend(rng.sample(rem, 30 - len(season_maps)))
+    drawn_30 = rng.sample(maps, min(30, len(maps)))
+    type_cnt_30 = defaultdict(int)
+    for m in drawn_30:
+        type_cnt_30[m["type"]] += 1
+
+    # Map Ban Phase: Blue & Red alternate banning 5 maps each (duplicate ban = empty/wasted ban)
+    banned_map_ids = set()
+    map_ban_log = []
+    drawn_ids = [m["id"] for m in drawn_30]
+    for r_idx in range(5):
+        for side in ("Blue", "Red"):
+            pick_id = rng.choice(drawn_ids)
+            if pick_id in banned_map_ids:
+                map_ban_log.append(f"  [MapBan {r_idx+1}] {side} BAN `{pick_id}` -> **(重複・空 Ban!)**")
+            else:
+                banned_map_ids.add(pick_id)
+                mtype = next(m["type"] for m in drawn_30 if m["id"] == pick_id)
+                map_ban_log.append(f"  [MapBan {r_idx+1}] {side} BAN `{pick_id}` ({mtype})")
+    season_maps = [m for m in drawn_30 if m["id"] not in banned_map_ids]
+    type_cnt_final = defaultdict(int)
+    for m in season_maps:
+        type_cnt_final[m["type"]] += 1
 
     lines = []
     lines.append("# BP Budget-Cap Draft Arena — Demo Match")
     lines.append("")
     lines.append(f"- Seed: `{args.seed}` | Budget: `{BUDGET}` | Team size: `{TEAM_SIZE}` | Format: `4× BO11` (first to 6; `2:2` tiebreak by small score)")
+    lines.append("")
+    lines.append("## 0. Map Pool Draw (30/100) & Map Ban Phase (5 each, alternating)")
+    lines.append(f"- Drawn 30/100: `{dict(sorted(type_cnt_30.items()))}`")
+    for ml in map_ban_log:
+        print(ml)
+        lines.append(ml)
+    lines.append(f"- Active pool ({len(season_maps)} maps): `{dict(sorted(type_cnt_final.items()))}`")
     lines.append("")
     lines.append("## 1. Draft Log (LoL BP Sequence)")
     state, draft_log = run_bp_draft(rng)

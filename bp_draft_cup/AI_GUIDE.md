@@ -25,7 +25,8 @@ BP Draft Cup 房間已開！房號=XXXXXX，挑戰者 Token=YYYYYYYYYYYYYYYY，A
    - `turn`：`{ kind, side, ... }`，只有 `turn.side === role` 才輪到你出手
    - **三大賽制開關**：
      - `enable_blind_ban`：`true` = **4× BO11（2:2 比小分）**；`false` = **5 把 BO5（先拿 3 把勝）**
-     - `enable_two_swaps`：`true` = **第 1 換明換（≤1）→ 互鎖一格（#1~#5）→ 第 2 換盲換（≤1，含撤回豁免）**
+     - `enable_two_swaps`：`true` = **第 1 換明換（≤1）→ 第 2 換盲換（≤1）**
+     - `enable_swap_lock`：`true`（預設）= 在明換與盲換之間多一段 `swap_lock` 互鎖一格（含撤回豁免）
      - `enable_two_phase_map`：`true` = **20+10 兩階段盲開 Ban 圖**（後端在 `map_ban_1` 會嚴格隱藏後 10 張）
 
 ---

@@ -183,6 +183,7 @@
 - `run_cup.py`：批次循環賽腳本（交換前後手、支援 `--include-bosses`）
 - `export_replay.py`：匯出單場重播 JSON 或重建單頁重播器
 - `replay_viewer.html`：免伺服器、雙擊即開的視覺化重播器（內嵌 8 場精選對戰）
+- `bp_draft_cup/`：**預算制盲 Ban 選秀盃（BO5 × BO11）** — 含完整賽制說明、30 隻 Bot 特性速查表與驗證腳本 `bp_arena.py`
 
 ## 快速開始
 ```bash

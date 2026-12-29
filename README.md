@@ -4,6 +4,8 @@
 
 > **引擎來源**：本專案搭配 MIT 授權的開源引擎 [roastduck-lab/generals-ai-16](https://github.com/roastduck-lab/generals-ai-16) 執行（本 repo **不含**原版 `bots/` 策略檔）。
 
+> **持久化天梯與排位分段**：全新 **Glicko-2（`MMR ± RD` + `CR`）＋ `BO3` 瑞士制 30 強天梯（宗師～青銅 7 大分段，2,100 場）** 見 [ladder_system/README.md](ladder_system/README.md)。
+
 > **分池原則**：不同對戰池的對手強度差距大，上方提供**綜合強度 Tier List** 總覽，下方將**純內戰**、**混合大亂鬥**、**屠官／專項測試**與**歷史檔案**分開排名，避免不同池子的勝率直接混比。所有數據皆為 `generals_arena.py` 交換前後手實測結果（純標準庫、`err=0`、`ot=0`）。
 
 ---

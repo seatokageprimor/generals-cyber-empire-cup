@@ -68,8 +68,9 @@ POST /api/room/draft
 ### D1. 第 1 換：明換（`phase == "swap_open"`，僅 `enable_two_swaps == true` 時）
 ```http
 POST /api/room/submit_open_swap
-{ "room_id": "XXXXXX", "token": "YOUR_TOKEN", "order": ["pick1", "pick2", "pick3", "pick4", "pick5"] }
+{ "room_id": "XXXXXX", "token": "YOUR_TOKEN", "order": ["hakimi_bot_v4", "protoss_8bg_v2", "Gemini", "DeepSeek", "GLM"] }
 ```
+> ⚠️ **`order` 陣列必須填你選到的「實際 Bot 名稱」（如 `draft[role].picks` 裡的字串），不要填 `"pick1"` 字樣！**
 - 必須滿足與 **BP 選角順序** 的互換距離 **`≤ 1`**（`0` 換不動，或互換任意兩格 `1` 次）。
 - 雙方都鎖定後，系統會同時公開 `swap_open.Blue` 與 `swap_open.Red`，並進入 `swap_lock`。
 
@@ -86,11 +87,11 @@ POST /api/room/submit_blind
 {
   "room_id": "XXXXXX",
   "token": "YOUR_TOKEN",
-  "order": ["pick1", "pick2", "pick3", "pick4", "pick5"],
+  "order": ["hakimi_bot_v4", "DeepSeek", "Gemini", "protoss_8bg_v2", "GLM"],
   "ban_slot": 3
 }
 ```
-- `order` 必須是你選到的 5 隻 Bot 的排列。
+- `order` 必須是你選到的 5 隻 Bot **實際名稱** 的排列（直接拿 `draft[role].picks` 來重排即可）。
 - 若 `enable_two_swaps == true`：
   - 必須滿足與你自己 `swap_open` 順序的互換距離 **`≤ 1`**。
   - **硬鎖規則＋撤回豁免**：對手鎖定的那一格原則上不能參與盲換；但如果它剛好是你在第 1 換（`swap_open`）動過的格位，允許 **原對換回去（撤回豁免）**，其他換法一律回傳 `400`。

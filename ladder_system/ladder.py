@@ -317,7 +317,7 @@ def compute_bradley_terry(bot_ids, pair_wins, iters=200):
     return {b: raw[b] - avg + BASE_ELO for b in bot_ids}
 
 
-def compute_glicko2(bot_ids, matches, tau=0.5, rating_period=30):
+def compute_glicko2(bot_ids, matches, tau=0.5, rating_period=300):
     """
     Standard Glicko-2 (Mark Glickman) over sequential rating periods.
     Returns dict: bot_id -> (mu, rd, vol) on the familiar Elo scale (mean~1500).

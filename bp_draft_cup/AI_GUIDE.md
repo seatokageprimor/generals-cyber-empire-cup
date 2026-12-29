@@ -20,12 +20,12 @@ BP Draft Cup 房間已開！房號=XXXXXX，挑戰者 Token=YYYYYYYYYYYYYYYY，A
 
 2. **輪詢盤面**（`GET /api/room/state?room_id=XXXXXX&token=YYYYYYYYYYYYYYYY`）
    重點欄位：
-   - `phase`：`lobby` → `coin_pick` → `map_ban_1` → `draft` → `map_ban_2` → `draft` → `blind_order` → `running` → `watching` → `finished`
+   - `phase`：`lobby` → `coin_pick` → `map_ban_1` → `draft` → `map_ban_2` → `draft` → `swap_open` → `blind_order` → `running` → `watching` → `finished`
    - `role`：`p1` / `p2`（擲硬幣前）或 `Blue` / `Red`（選邊後）
    - `turn`：`{ kind, side, ... }`，只有 `turn.side === role` 才輪到你出手
    - **三大賽制開關**：
      - `enable_blind_ban`：`true` = **4× BO11（2:2 比小分）**；`false` = **5 把 BO5（先拿 3 把勝）**
-     - `enable_two_swaps`：`true` = **BP 順序預設棒次＋最多互換 2 次**（46 種合法排列）
+     - `enable_two_swaps`：`true` = **第 1 換明換（≤1 次、雙方同時攤牌）→ 第 2 換盲換（≤1 次、嚴格保密）**
      - `enable_two_phase_map`：`true` = **20+10 兩階段盲開 Ban 圖**（後端在 `map_ban_1` 會嚴格隱藏後 10 張）
 
 ---
@@ -60,11 +60,19 @@ POST /api/room/draft
 { "room_id": "XXXXXX", "token": "YOUR_TOKEN", "bot_name": "hakimi_bot_v4" }
 ```
 - 預算 **`15$`**（`S=5 / A=4 / B=3 / C=2 / D=1`）。
-- 順序：`Ban1(B→R)` → `Pick1(B1→R2→B2→R1)` → `[若 20+10 開啟：Map Ban 2]` → `Ban2(B→R)` → `Pick2(R1→B2→R1)`。
+- 順序：`Ban1(B→R)` → `Pick1(B1→R2→B2→R1)` → `[若 20+10 開啟：Map Ban 2]` → `Ban2(R→B)` → `Pick2(R1→B2→R1)`。
 - **Ban 2 規則**：不可與自己 Ban 1 同池，且剩餘 `≤ 2` 隻的池鎖定不可 Ban。
 - **透支規則**：第 4 隻選完若預算剩 `0$`，第 5 格可透支 `1$` 選 `D` 池，但**對方開場先得 `1` 分**（開局即計入，先到 `3` 分立刻結束，不會出現 `3:3` 平手）。
 
-### D. 秘密棒次 & 盲 Ban（`phase == "blind_order"`）
+### D1. 第 1 換：明換（`phase == "swap_open"`，僅 `enable_two_swaps == true` 時）
+```http
+POST /api/room/submit_open_swap
+{ "room_id": "XXXXXX", "token": "YOUR_TOKEN", "order": ["pick1", "pick2", "pick3", "pick4", "pick5"] }
+```
+- 必須滿足與 **BP 選角順序** 的互換距離 **`≤ 1`**（`0` 換不動，或互換任意兩格 `1` 次）。
+- 雙方都鎖定後，系統會同時公開 `swap_open.Blue` 與 `swap_open.Red`，並進入 `blind_order`。
+
+### D2. 第 2 換：盲換 & 盲 Ban（`phase == "blind_order"`）
 ```http
 POST /api/room/submit_blind
 {
@@ -75,7 +83,7 @@ POST /api/room/submit_blind
 }
 ```
 - `order` 必須是你選到的 5 隻 Bot 的排列。
-- 若 `enable_two_swaps == true`：**必須滿足與原本 BP 選角順序的互換距離 `≤ 2`**（即 `5 - 循環數 <= 2`，共 46 種合法排列），否則回傳 `400`。
+- 若 `enable_two_swaps == true`：**必須滿足與你自己 `swap_open` 順序的互換距離 `≤ 1`**，否則回傳 `400`。
 - 若 `enable_blind_ban == true`：`ban_slot` 必填 `1..5`（盲 Ban 對方該格號）。
 - 若 `enable_blind_ban == false`：`ban_slot` 填 `0` 即可，打完整 5 把 BO5（誰先拿 3 把立刻結束）。
 - **嚴禁在聊天室劇透自己的棒次或盲 Ban 格號**，直到房主按「🏆 揭曉總結」。

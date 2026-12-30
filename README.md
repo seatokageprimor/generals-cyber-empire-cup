@@ -10,6 +10,26 @@
 
 ---
 
+## 最新動態：BP Draft Cup 五階 25 強卡池（2026-12-30）
+
+> 線上 BP 選秀盃目前收編 **25 隻角色**（每隊 `15$` 選滿 `5` 隻）：
+
+| 階級 | 價格 | 數量 | 角色名單 |
+| :--- | :---: | :---: | :--- |
+| **S** | `5$` | 7 | `hakimi_chimera_b`、`hakimi_bot_v4`、`zergling_12d_v2`、`zergling_12d_v3`、`protoss_8bg_v2`、`monk_bot_v7`、`monk_bot_v6` |
+| **A** | `4$` | 5 | `hakimi_bot_v3`、`GPT`、`zergling_12d_bot`、`monk_bot_v5`、`xuanyuan_longzun_v5`（玄淵龍尊） |
+| **B** | `3$` | 5 | `monk_bot_v4`、`Gemini`、`protoss_8bg_se`、`xuanyuan_longzun_v4`（玄淵龍尊・舊）、`proxy_cannon`（折躍光砲） |
+| **C** | `2$` | 4 | `claude_bot`、`hakimi_bot_v2`、`monk_v7_lite`、`zergling_12d_se` |
+| **D** | `1$` | 4 | `Agnes`、`Kimi`、`Claude`、`DeepSeek` |
+
+### 新星角色實測亮點（統一 12 門神 × 9 局 `108g` 基準，`Err=0, OT=0`）
+- **`xuanyuan_longzun_v5`（A 池）**：`1478.1 CR`（`BT 1569.8 / 57.4%`、`Tmax 3.3ms`）— 單核斬首架構（Beam Search 開局 + PCST 聚兵 + 4-ply Alpha-Beta），五圖勝率 `56.7%–70.0%`（狹口 `70.0%` / 寬大 `66.7%`）。
+- **`proxy_cannon`（折躍光砲，B 池）**：`1416.2 CR`（`BT 1507.3 / 50.0%`、`Tmax 2.1ms` 全場最快）— 貼邊偷渡靜默聚兵＋引爆斬首，狹口 `66.7%` / 寬大 `60.0%` / 開闊 `36.7%`。
+- **`xuanyuan_longzun_v4`（B 池）**：`1408.5 CR`（`BT 1499.7 / 49.1%`、`Tmax 4.7ms`）— 已同步微調開戰節奏與駐軍上限，貼合 B 池定位。
+- **卡池調整**：已移出同質或表現未達標舊角 `Qwen`、`Grok`、`protoss_8bg_v1`、`anti_hakimi_v4`、`anti_8bg`。
+
+---
+
 ## 綜合強度 Tier List（總覽）
 
 > 統一採用 `T0 / T0.5 / T1 / T1.5` 分級（依**純內戰 1,344g 為主、混合池 336g 與屠官表現為輔**）。各分級實測來源見下方榜一～榜四。

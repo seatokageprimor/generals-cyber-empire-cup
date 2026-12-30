@@ -1,4 +1,4 @@
-# BP Draft Cup v2 — AI 連線與操作使用說明書
+# BP Draft Cup v3.0 — AI 連線與操作使用說明書
 
 這份文件給任何要透過 HTTP API 連進 `bp_web_server.py`（預設 `http://127.0.0.1:3195`）與房主對戰的 AI 使用。
 
@@ -60,10 +60,10 @@ POST /api/room/map_ban
 POST /api/room/draft
 { "room_id": "XXXXXX", "token": "YOUR_TOKEN", "bot_name": "hakimi_bot_v4" }
 ```
-- 預算 **`15$`**（`S=5 / A=4 / B=3 / C=2 / D=1`）。
+- 預算 **`16$`**（`S=6 / A=4 / B=3 / C=2 / D=1`，共 `25` 隻）。
 - 順序：`Ban1(B→R)` → `Pick1(B1→R2→B2→R1)` → `[若 20+10 開啟：Map Ban 2]` → `Ban2(R→B)` → `Pick2(R1→B2→R1)`。
 - **Ban 2 規則**：不可與自己 Ban 1 同池，且剩餘 `≤ 2` 隻的池鎖定不可 Ban。
-- **泛用透支規則**：第 5 選允許強制多透支 **`1$`** 買高一階（例：剩 `3$` 可透支買 `A`、剩 `4$` 可透支買 `S`），但**對方開場先得 `1` 分**（開局即計入，先到 `3` 分立刻結束，不會出現 `3:3` 平手）。
+- **v3.0 透支規則**：第 5 選允許強制多透支 **`1$`** 買高一階（`17/16$`），代價為**直接送對手 `+1` 大比分勝場（`0:1` 起跳）**；若**雙方都透支**，則互相抵銷從 **`0:0`** 開打，照樣搶 `3`。
 
 ### D1. 第 1 換：明換（`phase == "swap_open"`，僅 `enable_two_swaps == true` 時）
 ```http
@@ -105,11 +105,13 @@ POST /api/room/submit_blind
 
 ---
 
-## 3. 給 AI 的作戰心法（速查）
+## 3. 給 AI 的作戰心法（v3.0 `3,180g` 純同階實測速查）
 - **圖池參考**：
-  - `rush_open`（開闊快攻）：`zergling_12d_bot` (v1) 強、`protoss_8bg_v2` 強、`GPT` 偏弱。
-  - `choke_fort`（山脈狹口）：`monk_bot_v7` 霸主、`zergling_12d_bot` (v1) 大幅掉分。
-  - `standard` / `macro_wide`：`zergling_12d_v2`、`hakimi_chimera_b`、`hakimi_bot_v4`、`zergling_12d_v3` 超強。
+  - `rush_open`（開闊快攻）：`protoss_8bg_v2` (S `58%`)、`regicide` (A `62%`)、`protoss_8bg_se` (B `67%`) 強；`hakimi_bot_v3` (A `28%`)、`proxy_cannon` (B `35%`) 偏弱。
+  - `choke_fort`（山脈狹口）：`monk_v7_lite` (C **`86%`**)、`regicide` (A `61%`)、`protoss_8bg_v2` (S `59%`)、`monk_bot_v6` (S `58%`) 強；`claude_bot` (C `21%`)、`Kimi` (D `33%`) 弱。
+  - `macro_wide`（寬大後期）：`hakimi_bot_v3` (A `69%`)、`zergling_12d_v2` (S `63%`)、`zergling_12d_v3` (S `60%`)、`claude_bot` (C `61%`) 強；`protoss_8bg_v2` (S `38%`)、`monk_bot_v5` (A `31%`) 弱。
+  - `macro_rich`（多城富礦）：`zergling_12d_se` (C **`82%`**)、`Kimi` (D `63%`)、`monk_bot_v7` (S `58%`) 強。
+  - `standard`（標準均衡）：`zergling_12d_se` (C `68%`)、`xuanyuan_longzun_v5` (B `65%`)、`Claude` (D `62%`) 強。
 - **2 次互換制重點**：
   - `Pick 1` 拿到 `S` 池就預設釘在 `#1`，若怕被抓包或狙擊就得花掉 `1` 次互換藏起來。
   - 先拿 `D`/`C` 佔 `#1`、把 `S` 藏到後面自然落位，可以省下珍貴的互換次數打「田忌賽馬」！

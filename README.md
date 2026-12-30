@@ -10,23 +10,55 @@
 
 ---
 
-## 最新動態：BP Draft Cup 五階 25 強卡池（2026-12-30）
+## 最新動態：BP Draft Cup 五階 25 強大樣本天梯（`1,984` 局，2026-12-30）
 
-> 線上 BP 選秀盃目前收編 **25 隻角色**（每隊 `15$` 選滿 `5` 隻）：
+> 線上 BP 選秀盃目前收編 **25 隻角色**（每隊 `15$` 選滿 `5` 隻），已完成 **全池 25 強大循環（`1,200g`）＋ S/A/B/C/D 純內戰（`784g`）＝ `1,984` 局**（`Err=0`、`205.4s`）。
 
 | 階級 | 價格 | 數量 | 角色名單 |
 | :--- | :---: | :---: | :--- |
-| **S** | `5$` | 7 | `hakimi_chimera_b`、`hakimi_bot_v4`、`zergling_12d_v2`、`zergling_12d_v3`、`protoss_8bg_v2`、`monk_bot_v7`、`monk_bot_v6` |
-| **A** | `4$` | 5 | `hakimi_bot_v3`、`GPT`、`zergling_12d_bot`、`monk_bot_v5`、`xuanyuan_longzun_v5`（玄淵龍尊） |
-| **B** | `3$` | 5 | `monk_bot_v4`、`Gemini`、`protoss_8bg_se`、`xuanyuan_longzun_v4`（玄淵龍尊・舊）、`proxy_cannon`（折躍光砲） |
-| **C** | `2$` | 4 | `claude_bot`、`hakimi_bot_v2`、`monk_v7_lite`、`zergling_12d_se` |
-| **D** | `1$` | 4 | `Agnes`、`Kimi`、`Claude`、`DeepSeek` |
+| **S** | `5$` | 8 | `hakimi_chimera_b`、`monk_bot_v7`、`hakimi_bot_v4`、`zergling_12d_v2`、`zergling_12d_v3`、`monk_bot_v6`、`protoss_8bg_v2`、`regicide`（真・弑君者） |
+| **A** | `4$` | 5 | `zergling_12d_bot`、`hakimi_bot_v3`、`GPT`、`monk_bot_v5`、`xuanyuan_longzun_v5`（玄淵龍尊） |
+| **B** | `3$` | 4 | `monk_bot_v4`、`protoss_8bg_se`、`Gemini`、`proxy_cannon`（折躍光砲） |
+| **C** | `2$` | 4 | `hakimi_bot_v2`、`claude_bot`、`zergling_12d_se`、`monk_v7_lite` |
+| **D** | `1$` | 4 | `Kimi`、`Agnes`、`DeepSeek`、`Claude` |
 
-### 新星角色實測亮點（統一 12 門神 × 9 局 `108g` 基準，`Err=0, OT=0`）
-- **`xuanyuan_longzun_v5`（A 池）**：`1478.1 CR`（`BT 1569.8 / 57.4%`、`Tmax 3.3ms`）— 單核斬首架構（Beam Search 開局 + PCST 聚兵 + 4-ply Alpha-Beta），五圖勝率 `56.7%–70.0%`（狹口 `70.0%` / 寬大 `66.7%`）。
-- **`proxy_cannon`（折躍光砲，B 池）**：`1416.2 CR`（`BT 1507.3 / 50.0%`、`Tmax 2.1ms` 全場最快）— 貼邊偷渡靜默聚兵＋引爆斬首，狹口 `66.7%` / 寬大 `60.0%` / 開闊 `36.7%`。
-- **`xuanyuan_longzun_v4`（B 池）**：`1408.5 CR`（`BT 1499.7 / 49.1%`、`Tmax 4.7ms`）— 已同步微調開戰節奏與駐軍上限，貼合 B 池定位。
-- **卡池調整**：已移出同質或表現未達標舊角 `Qwen`、`Grok`、`protoss_8bg_v1`、`anti_hakimi_v4`、`anti_8bg`。
+### 全池 25 強總榜（Bradley-Terry Elo，`Err=0`）
+| # | Tier | Bot | BT | 總戰績 | 勝率 | 均步 |
+|---:|:---:|---|---:|---:|---:|---:|
+| 1 | S | `hakimi_chimera_b` | **1739.4** | 138–56 | **71.1%** | 376.0 |
+| 2 | S | `monk_bot_v7` | 1673.1 | 121–73 | 62.4% | 392.8 |
+| 3 | S | `hakimi_bot_v4` | 1669.3 | 120–74 | 61.9% | 363.3 |
+| 4 | A | `zergling_12d_bot` | 1650.9 | 99–53 | 65.1% | 376.6 |
+| 5 | A | `hakimi_bot_v3` | 1641.3 | 97–55 | 63.8% | 309.4 |
+| 6 | S | `zergling_12d_v2` | 1632.4 | 110–84 | 56.7% | 355.3 |
+| 7 | S | `zergling_12d_v3` | 1632.4 | 110–84 | 56.7% | 362.7 |
+| 8 | S | `monk_bot_v6` | 1625.1 | 108–86 | 55.7% | 363.9 |
+| 9 | S | `protoss_8bg_v2` | 1621.5 | 107–87 | 55.2% | 346.0 |
+| 10 | A | `GPT` | 1617.6 | 92–60 | 60.5% | 436.0 |
+| 11 | A | `monk_bot_v5` | 1594.3 | 87–65 | 57.2% | 397.8 |
+| 12 | S | `regicide` | 1588.7 | 98–96 | 50.5% | 359.9 |
+| 13 | B | `monk_bot_v4` | 1510.5 | 72–66 | 52.2% | 414.0 |
+| 14 | B | `protoss_8bg_se` | 1510.5 | 72–66 | 52.2% | 367.8 |
+| 15 | B | `Gemini` | 1485.7 | 67–71 | 48.6% | 434.2 |
+| 16 | A | `xuanyuan_longzun_v5` | 1453.7 | 57–95 | 37.5% | 345.9 |
+| 17 | B | `proxy_cannon` | 1420.1 | 54–84 | 39.1% | 342.2 |
+| 18 | C | `hakimi_bot_v2` | 1413.2 | 62–76 | 44.9% | 578.8 |
+| 19 | C | `claude_bot` | 1387.2 | 57–81 | 41.3% | 570.5 |
+| 20 | C | `zergling_12d_se` | 1366.2 | 53–85 | 38.4% | 426.3 |
+| 21 | C | `monk_v7_lite` | 1288.7 | 39–99 | 28.3% | 453.6 |
+| 22 | D | `Kimi` | 1280.4 | 47–91 | 34.1% | 624.4 |
+| 23 | D | `Agnes` | 1268.8 | 45–93 | 32.6% | 726.9 |
+| 24 | D | `DeepSeek` | 1226.9 | 38–100 | 27.5% | 727.5 |
+| 25 | D | `Claude` | 1201.8 | 34–104 | 24.6% | 687.1 |
+
+### 五池純內戰勝率排行
+- **S 池（每隻 `126g`）**：`hakimi_chimera_b` **66.7%** (84–42) ＞ `monk_bot_v7` 54.0% ＞ `hakimi_bot_v4` 53.2% ＞ `protoss_8bg_v2` 48.4% ＞ `zergling_12d_v3` 47.6% ＞ `monk_bot_v6` 46.8% ＞ `regicide` 42.1% ＞ `zergling_12d_v2` 41.3%
+- **A 池（每隻 `72g`）**：`zergling_12d_bot` **63.9%** (46–26) ＞ `hakimi_bot_v3` 58.3% ＞ `GPT` 55.6% ＞ `monk_bot_v5` 45.8% ＞ `xuanyuan_longzun_v5` 26.4%
+- **B 池（每隻 `54g`）**：`monk_bot_v4` **59.3%** (32–22) ＞ `protoss_8bg_se` 53.7% ＞ `Gemini` 51.9% ＞ `proxy_cannon` 35.2%
+- **C 池（每隻 `54g`）**：`hakimi_bot_v2` **72.2%** (39–15) ＞ `claude_bot` 53.7% ＞ `zergling_12d_se` 44.4% ＞ `monk_v7_lite` 29.6%
+- **D 池（每隻 `54g`）**：`Kimi` **59.3%** (32–22) ＞ `Agnes` 50.0% ＞ `Claude` 46.3% ＞ `DeepSeek` 44.4%
+
+> 已移出 `xuanyuan_longzun_v4`、`Qwen`、`Grok`、`protoss_8bg_v1`、`anti_hakimi_v4`、`anti_8bg`。
 
 ---
 

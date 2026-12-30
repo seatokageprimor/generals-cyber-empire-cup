@@ -10,13 +10,13 @@
 
 ---
 
-## 最新動態：BP Draft Cup 五階 25 強最終 `BO7` 天梯（`2,471` 局，`25/25` 滿圖）
+## 最新動態：BP Draft Cup v3.0 五階 25 強最終定案（`S=6$`, 預算 `16$`, 透支直敗 `0:1`）
 
-> 線上 BP 選秀盃最終定案 **25 隻角色**（`S:7 / A:5 / B:5 / C:4 / D:4`，每隊 `15$` 選滿 `5` 隻），已完成 **全池 `BO7` 大循環（`2,100g`）＋ 同池加賽（`BO14`, `371g`）＝ `2,471` 局**（`Err=0`、`247.5s`）。
+> 線上 BP 選秀盃 **v3.0** 定案：**`S=6$ / A=4$ / B=3$ / C=2$ / D=1$`**、每隊預算 **`16$`**（選滿 `5` 隻），**第 5 選透支 `1$` 直接送對手 `+1` 大比分勝場（`0:1` 起跳）**。已完成 **全池 `BO7`（`2,471g`）＋ 五池統一 `60g`/組純內戰（`3,180g`）**，`Err=0`、`25/25` 滿圖。
 
 | 階級 | 價格 | 數量 | 角色名單 |
 | :--- | :---: | :---: | :--- |
-| **S** | `5$` | 7 | `protoss_8bg_v2`、`zergling_12d_v3`、`hakimi_chimera_b`、`zergling_12d_v2`、`monk_bot_v7`、`hakimi_bot_v4`、`monk_bot_v6` |
+| **S** | `6$` | 7 | `protoss_8bg_v2`、`zergling_12d_v3`、`hakimi_chimera_b`、`zergling_12d_v2`、`monk_bot_v7`、`hakimi_bot_v4`、`monk_bot_v6` |
 | **A** | `4$` | 5 | `zergling_12d_bot`、`GPT`、`regicide`（真・弑君者）、`hakimi_bot_v3`、`monk_bot_v5` |
 | **B** | `3$` | 5 | `xuanyuan_longzun_v5`（玄淵龍尊）、`monk_bot_v4`、`protoss_8bg_se`、`proxy_cannon`（折躍光砲）、`Gemini` |
 | **C** | `2$` | 4 | `zergling_12d_se`、`hakimi_bot_v2`、`monk_v7_lite`、`claude_bot` |

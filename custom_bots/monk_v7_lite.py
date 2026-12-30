@@ -1,7 +1,7 @@
 """monk_v7_lite — 輝達刀法版龜王（狹口堡壘專家・開闊軟腳）
 - 僅依合法視野 obs["terrain"] 計算障礙物比例（MOUNTAIN=1, CITY=2, FOG_OBSTACLE=-2）
 - 狹口多山圖（obstacle_ratio >= 0.255）：每 20 步漏 1 步（95% 算力，幾乎滿血龜王）
-- 一般／開闊圖（obstacle_ratio <  0.255）：每 4 步漏 1 步（75.0% 算力，小幅補強）
+- 一般／開闊圖（obstacle_ratio <  0.255）：每 7 步漏 2 步（71.4% 算力）
 不修改原版 monk_bot_v7.py。
 """
 import importlib.util
@@ -41,6 +41,6 @@ class Bot:
             if self._t % 20 == 0:
                 return None
         else:
-            if self._t % 4 == 0:
+            if self._t % 7 in (0, 3):
                 return None
         return self._inner.move(obs)

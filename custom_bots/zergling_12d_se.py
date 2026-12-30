@@ -1,6 +1,6 @@
 """zergling_12d_se — 輝達刀法版速狗（前期滿血・後期緩降）
 - Step <= 165: 100% zergling_12d_v3 滿血快攻爆發
-- Step >  165: 每 9 步漏拍 3 步（66.7% 算力，C 池偏科速攻）
+- Step >  165: 每 5 步漏拍 2 步（60.0% 算力，C 池偏科速攻）
 不修改原版 zergling_12d_v3.py。
 """
 import importlib.util
@@ -19,6 +19,6 @@ class Bot:
 
     def move(self, obs):
         self._t += 1
-        if self._t > 165 and (self._t % 9 in (0, 3, 6)):
+        if self._t > 165 and (self._t % 5 in (0, 2)):
             return None
         return self._inner.move(obs)

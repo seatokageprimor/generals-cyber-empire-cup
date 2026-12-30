@@ -2,7 +2,7 @@
 
 Rules (v3.0 — LoL-style BP + Budget Cap + Blind Order + Mutual Slot Ban + 4x BO11):
 - 5 Tiers & Costs (25 bots):
-    S (7): 6 | A (5): 4 | B (5): 3 | C (4): 2 | D (4): 1
+    S (8): 6 | A (4): 4 | B (5): 3 | C (4): 2 | D (4): 1
 - Budget: 16 per team, pick 5 bots total (1$ overdraft allowed on slot 5 -> opponent starts +1 match pt; double overdraft cancels to 0:0)
 - BP Sequence:
     Ban 1:  Blue 1 -> Red 1
@@ -39,10 +39,10 @@ import ladder
 TIERS = {
     "S": (6, [
         "hakimi_chimera_b", "hakimi_bot_v4", "zergling_12d_v2", "zergling_12d_v3",
-        "protoss_8bg_v2", "monk_bot_v7", "monk_bot_v6",
+        "protoss_8bg_v2", "monk_bot_v7", "monk_bot_v6", "zergling_12d_bot",
     ]),
     "A": (4, [
-        "hakimi_bot_v3", "GPT", "zergling_12d_bot", "monk_bot_v5", "regicide",
+        "hakimi_bot_v3", "GPT", "monk_bot_v5", "regicide",
     ]),
     "B": (3, [
         "monk_bot_v4", "Gemini", "protoss_8bg_se", "proxy_cannon", "xuanyuan_longzun_v5",

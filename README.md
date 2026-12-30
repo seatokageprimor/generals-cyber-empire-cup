@@ -16,8 +16,8 @@
 
 | 階級 | 價格 | 數量 | 角色名單 |
 | :--- | :---: | :---: | :--- |
-| **S** | `6$` | 7 | `protoss_8bg_v2`、`zergling_12d_v3`、`hakimi_chimera_b`、`zergling_12d_v2`、`monk_bot_v7`、`hakimi_bot_v4`、`monk_bot_v6` |
-| **A** | `4$` | 5 | `zergling_12d_bot`、`GPT`、`regicide`（真・弑君者）、`hakimi_bot_v3`、`monk_bot_v5` |
+| **S** | `6$` | 8 | `protoss_8bg_v2`、`zergling_12d_v3`、`hakimi_chimera_b`、`zergling_12d_v2`、`monk_bot_v7`、`hakimi_bot_v4`、`monk_bot_v6`、`zergling_12d_bot` |
+| **A** | `4$` | 4 | `GPT`、`regicide`（真・弑君者）、`hakimi_bot_v3`、`monk_bot_v5` |
 | **B** | `3$` | 5 | `xuanyuan_longzun_v5`（玄淵龍尊）、`monk_bot_v4`、`protoss_8bg_se`、`proxy_cannon`（折躍光砲）、`Gemini` |
 | **C** | `2$` | 4 | `zergling_12d_se`、`hakimi_bot_v2`、`monk_v7_lite`、`claude_bot` |
 | **D** | `1$` | 4 | `DeepSeek`、`Kimi`、`GLM`（智譜）、`Claude` |
@@ -91,6 +91,8 @@
 | **`monk_v7_lite`** | 36–24 | 30–30 | — | 28–32 | **94–86 (52.2%)** | 強 `choke 86%`；弱 `std 34%` |
 | **`hakimi_bot_v2`** | 30–30 | — | 30–30 | 32–28 | **92–88 (51.1%)** | 強 `rush 62% / std 59%`；弱 `m_rich 34%` |
 | `claude_bot` | — | 30–30 | 24–36 | 14–46 | 68–112 (37.8%) | 強 `m_wide 61%`；弱 `choke 21% / rush 30%` |
+
+> **v3.1 平衡微調（`240g`, `Err=0`）**：`zergling_12d_bot` 升入 **S 池**（`S:8 / A:4`）；`zergling_12d_se` 後期調為 `60.0%`（`45.8%`, `rush 67%`）、`monk_v7_lite` 平地調為 `71.4%`（`50.0%`, `choke 67%`）、`hakimi_bot_v2` `54.2%`、`claude_bot` `50.0%`（C 池總差僅 `8.4%`）。
 
 #### D 池（`1$`, 4 隻，`360g`，每隻 `180g`，差距僅 **`7.7%`**！）
 | Bot | `GLM` | `Kimi` | `Claude` | `DeepSeek` | 總計 | 五圖強弱 |

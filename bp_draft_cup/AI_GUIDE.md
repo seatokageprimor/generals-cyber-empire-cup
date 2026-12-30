@@ -23,8 +23,8 @@ BP Draft Cup 房間已開！房號=XXXXXX，挑戰者 Token=YYYYYYYYYYYYYYYY，A
    - `phase`：`lobby` → `coin_pick` → `map_ban_1` → `draft` → `map_ban_2` → `draft` → `swap_open` → `swap_lock` → `blind_order` → `running` → `watching` → `finished`
    - `role`：`p1` / `p2`（擲硬幣前）或 `Blue` / `Red`（選邊後）
    - `turn`：`{ kind, side, ... }`，只有 `turn.side === role` 才輪到你出手
-   - **三大賽制開關**：
-     - `enable_blind_ban`：`true` = **4× BO11（2:2 比小分）**；`false` = **5 把 BO5（先拿 3 把勝）**
+   - **四大賽制開關**：
+     - `enable_blind_ban`：`true` = **4× BO11（2:2 比小分）**；`false` = **階梯 `BO3 / BO5 / BO11 / BO11 / BO19`**（五隻全員上場，先拿 `3` 把勝）
      - `enable_two_swaps`：`true` = **第 1 換明換（≤1）→ 第 2 換盲換（≤1）**
      - `enable_swap_lock`：`true`（預設）= 在明換與盲換之間多一段 `swap_lock` 互鎖一格（含撤回豁免）
      - `enable_two_phase_map`：`true` = **20+10 兩階段盲開 Ban 圖**（後端在 `map_ban_1` 會嚴格隱藏後 10 張）
@@ -50,10 +50,10 @@ POST /api/room/map_ban
 - **規則**：
   - 不可重複 **自己** 已 Ban 過的地圖；若撞到對方已 Ban 的，視為 **空 Ban**。
   - `enable_two_phase_map == true` 時：
-    - `map_ban_1`：從已揭露的 **前 20 張** 輪流各 Ban **3 張**（後 10 張由後端隱藏）。
+    - `map_ban_1`：從已揭露的 **前 20 張** 輪流各 Ban **3 張**（後 10 張由後端隱藏；**單人同一地形最多 Ban `2` 張**，防死鎖自動放行）。
     - 第一輪選角（`draft_idx 0..7`）後，系統自動翻開後 10 張並進入 `map_ban_2`。
-    - `map_ban_2`：從全部 **30 張** 中輪流各 Ban **2 張**（針對對方已選主力拆主場）。
-  - `enable_two_phase_map == false` 時：一次亮 30 張，輪流各 Ban 5 張。
+    - `map_ban_2`：從全部 **30 張** 中輪流各 Ban **2 張**（**同地形無限制**，針對對方已選主力拆主場）。
+  - `enable_two_phase_map == false` 時：一次亮 30 張，輪流各 Ban 5 張（**單人同地形總計 ≤ `3` 張**）。
 
 ### C. 角色 BP（`phase == "draft"` 且 `turn.side == role`）
 ```http
@@ -96,7 +96,7 @@ POST /api/room/submit_blind
   - 必須滿足與你自己 `swap_open` 順序的互換距離 **`≤ 1`**。
   - **硬鎖規則＋撤回豁免**：對手鎖定的那一格原則上不能參與盲換；但如果它剛好是你在第 1 換（`swap_open`）動過的格位，允許 **原對換回去（撤回豁免）**，其他換法一律回傳 `400`。
 - 若 `enable_blind_ban == true`：`ban_slot` 必填 `1..5`（盲 Ban 對方該格號）。
-- 若 `enable_blind_ban == false`：`ban_slot` 填 `0` 即可，打完整 5 把 BO5（誰先拿 3 把立刻結束）。
+- 若 `enable_blind_ban == false`：`ban_slot` 填 `0` 即可，打階梯 **`BO3 / BO5 / BO11 / BO11 / BO19`**（五隻全員上場，誰先拿 `3` 把立刻結束）。
 - **嚴禁在聊天室劇透自己的棒次或盲 Ban 格號**，直到房主按「🏆 揭曉總結」。
 
 ### E. 等待觀看與揭曉（`watching` → `finished`）

@@ -1,13 +1,13 @@
 """BP Budget-Cap Draft Arena for generals-ai-16 (internal special format).
 
-Rules (LoL-style BP + Budget Cap + Blind Order + Mutual Slot Ban + 4x BO11):
-- 5 Tiers & Costs (30 bots):
-    S (8): 5 | A (5): 4 | B (5): 3 | C (4): 2 | D (8): 1
-- Budget: 15 per team, pick 5 bots total (1$ overdraft allowed on slot 5 -> opponent starts +1 pt)
+Rules (v3.0 — LoL-style BP + Budget Cap + Blind Order + Mutual Slot Ban + 4x BO11):
+- 5 Tiers & Costs (25 bots):
+    S (7): 6 | A (5): 4 | B (5): 3 | C (4): 2 | D (4): 1
+- Budget: 16 per team, pick 5 bots total (1$ overdraft allowed on slot 5 -> opponent starts +1 match pt; double overdraft cancels to 0:0)
 - BP Sequence:
     Ban 1:  Blue 1 -> Red 1
     Pick 1: Blue 1 -> Red 2 -> Blue 2 -> Red 1
-    Ban 2:  Blue 1 -> Red 1  (cannot ban same pool as own Ban 1; pool remaining must be > 2)
+    Ban 2:  Red 1  -> Blue 1  (cannot ban same pool as own Ban 1; pool remaining must be > 2)
     Pick 2: Red 1  -> Blue 2 -> Red 1
 - Blind Order & Mutual Ban:
     Each side orders picks 1..5, then both simultaneously TRUE-BLIND ban a slot 1..5.
@@ -37,25 +37,25 @@ import generals_arena as ga
 import ladder
 
 TIERS = {
-    "S": (5, [
+    "S": (6, [
         "hakimi_chimera_b", "hakimi_bot_v4", "zergling_12d_v2", "zergling_12d_v3",
-        "protoss_8bg_v2", "protoss_8bg_v1", "monk_bot_v7", "monk_bot_v6",
+        "protoss_8bg_v2", "monk_bot_v7", "monk_bot_v6",
     ]),
     "A": (4, [
-        "hakimi_bot_v3", "GPT", "zergling_12d_bot", "monk_bot_v4", "monk_bot_v5",
+        "hakimi_bot_v3", "GPT", "zergling_12d_bot", "monk_bot_v5", "regicide",
     ]),
     "B": (3, [
-        "Gemini", "Hunyuan", "claude_bot", "hakimi_bot_v2", "Muse",
+        "monk_bot_v4", "Gemini", "protoss_8bg_se", "proxy_cannon", "xuanyuan_longzun_v5",
     ]),
     "C": (2, [
-        "Qwen", "Grok", "MiniMax", "Doubao",
+        "claude_bot", "hakimi_bot_v2", "monk_v7_lite", "zergling_12d_se",
     ]),
     "D": (1, [
-        "Agnes", "Kimi", "Claude", "DeepSeek", "GLM", "ERNIE", "Mistral", "MiMo",
+        "GLM", "Kimi", "Claude", "DeepSeek",
     ]),
 }
 
-BUDGET = 15
+BUDGET = 16
 TEAM_SIZE = 5
 # BO11 home-court P0 pattern (False = Blue is P0, True = Red is P0) — NBA 2-2-1-1-1-1-1-1-1
 BO11_SWAP = [False, False, True, True, False, True, False, True, False, True, False]
@@ -66,10 +66,17 @@ for tier, (cost, names) in TIERS.items():
         BOT_META[n] = {"tier": tier, "cost": cost}
 
 
+BP_BOTS_DIR = os.path.join(ROOT, "bp_bots")
+
+
 def resolve_registry_by_name():
     reg = ladder.discover_bots()
     by_name = {}
     for bid, info in reg.items():
+        info = dict(info)
+        bp_override = os.path.join(BP_BOTS_DIR, f"{info['name']}.py")
+        if os.path.isfile(bp_override):
+            info["path"] = bp_override
         by_name[info["name"]] = info
     return by_name
 
@@ -327,8 +334,8 @@ def main():
     lines.append("## 3. Match Results (BO11, first to 6 wins)")
     print("\n=== BO11 MATCHES ===")
     cur_seed = args.seed + 1000
-    pts_b = overdraft["Red"]
-    pts_r = overdraft["Blue"]
+    pts_b = max(0, overdraft["Red"] - overdraft["Blue"])
+    pts_r = max(0, overdraft["Blue"] - overdraft["Red"])
     if pts_b != 0 or pts_r != 0:
         print(f"Starting score (overdraft bonus to opponent): Blue {pts_b} : Red {pts_r}")
         lines.append(f"- Starting score (overdraft bonus to opponent): **Blue `{pts_b}` : Red `{pts_r}`**")

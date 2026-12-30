@@ -19,11 +19,11 @@
 
 | 階級 | 數量 | 單價 | 名單 |
 | :---: | :---: | :---: | :--- |
-| **`S`** | 8 隻 | **`5$`** | `hakimi_chimera_b`、`hakimi_bot_v4`、`zergling_12d_v2`、`zergling_12d_v3`、`protoss_8bg_v2`、`protoss_8bg_v1`、`monk_bot_v7`、`monk_bot_v6` |
-| **`A`** | 4 隻 | **`4$`** | `hakimi_bot_v3`、`GPT`、`zergling_12d_bot`、`monk_bot_v5` |
-| **`B`** | 3 隻 | **`3$`** | `monk_bot_v4`、`Gemini`、`protoss_8bg_se` |
-| **`C`** | 6 隻 | **`2$`** | `Qwen`、`Grok`、`claude_bot`、`hakimi_bot_v2`、`monk_v7_lite`、`zergling_12d_se` |
-| **`D`** | 4 隻 | **`1$`** | `Agnes`、`Kimi`、`Claude`、`DeepSeek` |
+| **`S`** | 7 隻 | **`5$`** | `zergling_12d_v2`、`zergling_12d_v3`、`monk_bot_v7`、`hakimi_bot_v4`、`protoss_8bg_v2`、`monk_bot_v6`、`hakimi_chimera_b` |
+| **`A`** | 5 隻 | **`4$`** | `zergling_12d_bot`、`regicide`（真・弑君者）、`hakimi_bot_v3`、`GPT`、`monk_bot_v5` |
+| **`B`** | 5 隻 | **`3$`** | `protoss_8bg_se`、`xuanyuan_longzun_v5`（玄淵龍尊）、`Gemini`、`proxy_cannon`（折躍光砲）、`monk_bot_v4` |
+| **`C`** | 4 隻 | **`2$`** | `zergling_12d_se`、`monk_v7_lite`、`hakimi_bot_v2`、`claude_bot` |
+| **`D`** | 4 隻 | **`1$`** | `DeepSeek`、`Claude`、`GLM`（智譜）、`Kimi` |
 
 - **每隊預算**：**`15$`**，固定選滿 **`5` 隻**。
 - **泛用透支規則（Overdraft）**：第 5 選允許強制多透支 **`1$`** 買高一階（例：剩 `0$` 買 `D`、剩 `3$` 買 `A`、剩 `4$` 買 `S`，總花費 `16/15$`），代價是 **`M1` 開局對方先拿 `+1` 小局**（`0-1` 起跳；不再直接送整把大比分）！

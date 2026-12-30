@@ -2784,24 +2784,222 @@ class Bot:
 
 
 # =============================================================================
-# 模組化外掛插槽（自動掛載「開圖」讀牌模組 + 雙向防將死盾模組）
+# 內嵌「開圖」讀牌器與雙向防將死盾（無外部 modules/ 依賴）
 # =============================================================================
-import importlib.util as _xy_importlib_util
-from pathlib import Path as _xy_Path
-
-_MOD_DIR = _xy_Path(__file__).resolve().parent.parent / "modules"
-
-
-def _load_plugin(mod_name: str, file_name: str):
-    _p = _MOD_DIR / file_name
-    _sp = _xy_importlib_util.spec_from_file_location(mod_name, str(_p))
-    _m = _xy_importlib_util.module_from_spec(_sp)
-    _sp.loader.exec_module(_m)
-    return _m
+_KT_STYLE_UNKNOWN = "UNKNOWN"
+_KT_STYLE_12D_RUSH = "12D_RUSH"
+_KT_STYLE_FARMER = "FARMER"
+_KT_STYLE_APEX = "APEX"
+_KT_STYLE_CITY_OPEN = "CITY_OPEN"
 
 
-_kaitu_mod = _load_plugin("_mod_kaitu_reader", "kaitu_reader.py")
-_shield_mod = _load_plugin("_mod_anti_checkmate", "anti_checkmate.py")
+class _KaituReader:
+    def __init__(self):
+        self.en_depart_step = None
+        self.en_l49 = None
+        self.en_l75 = None
+        self.detected_style = _KT_STYLE_UNKNOWN
+
+    def update(self, bot):
+        s = bot.step
+        en_l = bot.enemy_land_total
+        changed = None
+        if self.en_depart_step is None and en_l > 1:
+            self.en_depart_step = s
+            if s <= 16:
+                self.detected_style = _KT_STYLE_12D_RUSH
+                changed = self.detected_style
+        if s == 49:
+            self.en_l49 = en_l
+        if s == 75:
+            self.en_l75 = en_l
+            if self.detected_style == _KT_STYLE_UNKNOWN:
+                if en_l >= 34:
+                    self.detected_style = _KT_STYLE_FARMER
+                elif (
+                    self.en_depart_step is not None
+                    and self.en_depart_step >= 23
+                    and (self.en_l49 or 0) >= 22
+                    and en_l <= 31
+                ):
+                    self.detected_style = _KT_STYLE_APEX
+                changed = self.detected_style
+        if (
+            s == 100
+            and self.detected_style in (_KT_STYLE_UNKNOWN, _KT_STYLE_APEX)
+            and en_l >= 49
+            and not bot.enemy_vis_tiles
+        ):
+            self.detected_style = _KT_STYLE_FARMER
+            changed = self.detected_style
+        if bot.enemy_pop_count >= 1 and (s - bot.enemy_city_pop_step) <= 20:
+            if self.detected_style != _KT_STYLE_12D_RUSH and self.detected_style != _KT_STYLE_CITY_OPEN:
+                self.detected_style = _KT_STYLE_CITY_OPEN
+                changed = self.detected_style
+        return changed
+
+
+def _shield_secure_move(bot, move_tuple):
+    if not bot.initialized:
+        return move_tuple
+    _EMPTY, _MOUNTAIN, _CITY, _GENERAL = 0, 1, 2, 3
+    _FOG_OBSTACLE = -2
+    _INF = 1000000
+    _DIRS = {"U": (-1, 0), "D": (1, 0), "L": (0, -1), "R": (0, 1)}
+    s = bot.step
+    m, e = bot.me, bot.enemy
+    g = bot.my_gen
+    W, H = bot.W, bot.H
+    adj = [[nb[0] if isinstance(nb, tuple) else nb for nb in row] for row in bot.adj]
+    k = bot.terrain
+    o = bot.owner
+    a = bot.army
+    gp = bot.growth_parity if bot.growth_parity is not None else 0
+    tp = bot.tick_parity if bot.tick_parity is not None else 0
+
+    def rc_to_idx(r, c):
+        return r * W + c
+
+    def dir_between(i, j):
+        r1, c1 = bot.coords[i]
+        r2, c2 = bot.coords[j]
+        dr, dc = r2 - r1, c2 - c1
+        if dr == -1:
+            return "U"
+        if dr == 1:
+            return "D"
+        if dc == -1:
+            return "L"
+        return "R"
+
+    act = None
+    if move_tuple is not None:
+        r, c, d = move_tuple[0], move_tuple[1], move_tuple[2]
+        half = bool(move_tuple[3]) if len(move_tuple) >= 4 else False
+        dr, dc = _DIRS[d]
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < H and 0 <= nc < W:
+            act = (rc_to_idx(r, c), rc_to_idx(nr, nc), half)
+
+    g_nbs = adj[g]
+    if s % 2 != m:
+        if act is not None and act[0] == g:
+            _, j, half = act
+            rem_g = a[g] - (a[g] // 2 if half else a[g] - 1)
+            for x in g_nbs:
+                if o[x] == e and a[x] >= 2:
+                    if x != j and (a[x] - 1) >= rem_g:
+                        return None
+                    if x == j and a[x] >= (a[g] - 1):
+                        return None
+        return move_tuple
+
+    ring2 = set(g_nbs)
+    for x in g_nbs:
+        ring2.update(adj[x])
+    ring2.discard(g)
+    if not any(o[x] == e and a[x] >= 2 for x in ring2):
+        return move_tuple
+
+    t_gen = 1 if ((s + 1) % 2 == gp) else 0
+    t_land = 1 if ((s + 1) % 50 == tp) else 0
+
+    def growth(x):
+        return (t_gen if k[x] in (_CITY, _GENERAL) else 0) + t_land
+
+    kg = growth(g)
+
+    def worst_risk():
+        cap = a[g]
+        worst = -_INF
+        for x in g_nbs:
+            if k[x] in (_MOUNTAIN, _FOG_OBSTACLE):
+                continue
+            if o[x] == e:
+                first = max(0, a[x] - 1)
+                if first - cap > worst:
+                    worst = first - cap
+                gx = first + growth(x) - cap - kg
+                if gx > worst:
+                    worst = gx
+                if first:
+                    for y in g_nbs:
+                        if y != x and o[y] == e:
+                            comb = first + max(0, a[y] + growth(y) - 1) - cap - kg
+                            if comb > worst:
+                                worst = comb
+            for y in adj[x]:
+                if o[y] != e or a[y] < 2:
+                    continue
+                left = (a[y] - 1) + (a[x] if o[x] == e else -a[x])
+                if left > 0:
+                    v = left + growth(x) - 1 - cap - kg
+                    if v > worst:
+                        worst = v
+        return worst
+
+    def eval_act(cand):
+        if cand is None:
+            return worst_risk()
+        i, j, half = cand
+        si, dj, wj = a[i], a[j], o[j]
+        mv = si // 2 if half else si - 1
+        a[i] -= mv
+        if wj == m:
+            a[j] += mv
+        elif mv > dj:
+            o[j] = m
+            a[j] = mv - dj
+        else:
+            a[j] = dj - mv
+        rv = worst_risk()
+        a[i], a[j], o[j] = si, dj, wj
+        return rv
+
+    base_r = eval_act(act)
+    if base_r <= 0:
+        return move_tuple
+
+    best_r = base_r
+    chosen = act
+    idle_r = worst_risk()
+    if idle_r < best_r:
+        best_r = idle_r
+        chosen = None
+
+    for j in ring2 | {g}:
+        if k[j] in (_MOUNTAIN, _FOG_OBSTACLE):
+            continue
+        for i in adj[j]:
+            if o[i] != m or a[i] < 2:
+                continue
+            h_opts = (False, True) if (i == g and a[i] > 2) else (False,)
+            for half in h_opts:
+                cnd = (i, j, half)
+                rv = eval_act(cnd)
+                if rv < best_r:
+                    best_r = rv
+                    chosen = cnd
+
+    if chosen is None:
+        return None
+    ci, cj, chalf = chosen
+    cr, cc = bot.coords[ci]
+    cd = dir_between(ci, cj)
+    return (cr, cc, cd, True) if chalf else (cr, cc, cd)
+
+
+class _kaitu_mod:
+    STYLE_UNKNOWN = _KT_STYLE_UNKNOWN
+    STYLE_12D_RUSH = _KT_STYLE_12D_RUSH
+    STYLE_FARMER = _KT_STYLE_FARMER
+    STYLE_APEX = _KT_STYLE_APEX
+    STYLE_CITY_OPEN = _KT_STYLE_CITY_OPEN
+    KaituReader = _KaituReader
+
+
+class _shield_mod:
+    secure_move = staticmethod(_shield_secure_move)
 
 _V5RawBot = Bot
 

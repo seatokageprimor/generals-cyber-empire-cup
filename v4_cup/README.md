@@ -82,4 +82,4 @@
 ```powershell
 & "C:\Users\sf364\AppData\Local\Python\pythoncore-3.15-64\python.exe" "v4_cup\v4_web\v4_web_server.py" --host 0.0.0.0 --port 3196
 ```
-瀏覽器打開：`http://127.0.0.1:3196`（詳見 [V4_ALPHA_REPORT.md](V4_ALPHA_REPORT.md) 與 [V4_SPEC.md](V4_SPEC.md)）。
+瀏覽器打開：`http://127.0.0.1:3196`（詳見 [V4_SPEC.md](V4_SPEC.md) 與 [Character.md](Character.md)）。

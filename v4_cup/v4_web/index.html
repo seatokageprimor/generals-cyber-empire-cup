@@ -497,19 +497,19 @@
         • <b>v4.0（預設）</b>：自由鎖圖（每隊 2 主 2 次）→ 兩輪角色 BP → 棒次心理戰。<br>
         • <b>v4.1（勾選）</b>：每隊 2 主 1 次 + 選角前 <b>1 次地形干擾</b>（重抽／對調／放棄）。<br>
         • <b>防劇透 &amp; G5</b>：2:2 戰平時可先無劇透回放 M1～M4，再盲選 G5（允許鏡像）。<br>
-        • <b>連線提示</b>：把房間碼或右側「複製 AI 連線」貼給對手即可入座！
+        • <b>連線提示</b>：把房間碼或右側「複製 P2」貼給對手即可入座！
       </div>
     </div>
     <div class="wait-col">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-        <span style="color:var(--muted);font-size:.9rem;">房間碼</span>
-        <strong id="waitRoomCode" style="font-size:1.35rem;letter-spacing:2px;">------</strong>
-        <button onclick="copyRoomCode()" style="padding:4px 10px;font-size:.78rem;">複製</button>
-        <button id="btnCopyAiP1" class="hidden" onclick="copyAiHint('p1')" style="padding:4px 10px;font-size:.78rem;">🔗 複製 P1</button>
-        <button id="btnCopyAiP2" onclick="copyAiHint('p2')" style="padding:4px 10px;font-size:.78rem;">🔗 複製 AI 連線</button>
-        <button onclick="copySpectatorHint()" style="padding:4px 10px;font-size:.78rem;">👁 複製觀戰</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <span style="color:var(--muted);font-size:.9rem;white-space:nowrap;">房間碼</span>
+        <strong id="waitRoomCode" style="font-size:1.3rem;letter-spacing:2px;white-space:nowrap;">------</strong>
+        <button onclick="copyRoomCode()" style="padding:4px 10px;font-size:.78rem;white-space:nowrap;">複製</button>
+        <button id="btnCopyAiP1" class="hidden" onclick="copyAiHint('p1')" style="padding:4px 10px;font-size:.78rem;white-space:nowrap;">🔗 複製 P1</button>
+        <button id="btnCopyAiP2" onclick="copyAiHint('p2')" style="padding:4px 10px;font-size:.78rem;white-space:nowrap;">🔗 複製 P2</button>
+        <button onclick="copySpectatorHint()" style="padding:4px 10px;font-size:.78rem;white-space:nowrap;">👁 複製觀戰</button>
         <span class="spacer"></span>
-        <span id="waitCount" style="color:#60a5fa;font-weight:700;font-size:.9rem;">1/2</span>
+        <span id="waitCount" style="color:#60a5fa;font-weight:700;font-size:.9rem;white-space:nowrap;">1/2</span>
       </div>
       <div class="wait-plist" id="waitPlayerList"></div>
       <div id="waitHintText" style="font-size:.8rem;color:var(--muted);margin-top:10px;">準備就緒，房主按「開始對局」後擲硬幣選邊。</div>
@@ -556,13 +556,14 @@
     <div id="resRows" class="result-rows"></div>
     <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
       <button onclick="document.getElementById('resultOverlay').classList.add('hidden')">🎬 繼續看回放</button>
-      <button class="blue-btn" onclick="document.getElementById('resultOverlay').classList.add('hidden'); if(ROOM&&ROOM.is_host) hostRematch(); else openLobby();">🔄 再戰一場 / 回大廳</button>
+      <button id="btnResRematch" class="blue-btn" onclick="document.getElementById('resultOverlay').classList.add('hidden'); if(ROOM&&ROOM.is_host) hostRematch(); else openLobby();">🔄 再戰一場 / 回大廳</button>
     </div>
   </div>
 </div>
 
 <div id="roomStatusBar" class="hidden" style="max-width:1460px;margin:10px auto 0;padding:8px 14px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:.82rem;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
   <span id="roomBadge" style="color:var(--gold);font-weight:700;"></span>
+  <span id="roomVsBox" class="hidden" style="display:inline-flex;align-items:center;gap:8px;padding:3px 10px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid var(--border);font-weight:700;font-size:.82rem;"></span>
   <span id="roomInfoText" style="color:var(--muted);"></span>
 </div>
 
@@ -647,30 +648,27 @@
   <!-- STAGE 3: BLIND ORDER & SLOT BAN -->
   <section id="stage3" class="panel hidden">
     <div class="turn-bar">
-      <strong id="blindTitle">秘密排棒次（#1~#5）& 真・盲 Ban 對方格號（1~5）</strong>
-      <span id="blindHint" style="color:var(--muted);font-size:.82rem;">雙人同機可按「遮蔽」防偷看</span>
+      <strong id="blindTitle">棒次心理戰（明換 → 互鎖一格 → 盲換）</strong>
+      <span id="blindHint" style="color:var(--muted);font-size:.82rem;">點兩格互換，完成後按右側按鈕確認鎖定</span>
       <div class="spacer"></div>
-      <label id="soloBlindBanWrap" class="toggle-label" style="margin-right:4px;">
-        <input type="checkbox" id="soloBlindBanChk" checked onchange="toggleSoloBlindBan(this.checked)">
+      <label id="soloBlindBanWrap" class="toggle-label hidden" style="margin-right:4px;">
+        <input type="checkbox" id="soloBlindBanChk" onchange="toggleSoloBlindBan(this.checked)">
         <span>盲 Ban</span>
       </label>
-      <label id="soloTwoSwapsWrap" class="toggle-label" style="margin-right:4px;">
+      <label id="soloTwoSwapsWrap" class="toggle-label hidden" style="margin-right:4px;">
         <input type="checkbox" id="soloTwoSwapsChk" checked onchange="toggleSoloTwoSwaps(this.checked)">
         <span>≤2 次互換</span>
       </label>
-      <button onclick="resetOrderToBp('Blue')">↩ 藍重設</button>
-      <button onclick="resetOrderToBp('Red')">↩ 紅重設</button>
-      <button class="primary" id="btnRunSeries" onclick="startSeries()">🚀 揭曉並開打 4× BO11！</button>
+      <button class="primary" id="btnRunSeries" onclick="startSeries()">🔒 確認鎖定棒次</button>
     </div>
     <div id="publicBpStrip" class="public-bp-strip"></div>
     <div class="blind-grid">
       <div class="team-box blue" id="blueBlindBox">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong style="color:#93c5fd;">🔵 藍方秘密順序</strong>
-          <button id="btnMaskBlue" onclick="toggleMask('Blue')">👁 遮蔽/顯示</button>
         </div>
         <div id="orderBlue"></div>
-        <div id="banSlotBlueWrap" style="margin-top:10px;font-size:.84rem;">
+        <div id="banSlotBlueWrap" class="hidden" style="margin-top:10px;font-size:.84rem;">
           藍方盲 Ban 紅方格號：
           <select id="blueBanSlot">
             <option value="1">#1 號格</option><option value="2">#2 號格</option>
@@ -681,10 +679,9 @@
       <div class="team-box red" id="redBlindBox">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong style="color:#fda4af;">🔴 紅方秘密順序</strong>
-          <button id="btnMaskRed" onclick="toggleMask('Red')">👁 遮蔽/顯示</button>
         </div>
         <div id="orderRed"></div>
-        <div id="banSlotRedWrap" style="margin-top:10px;font-size:.84rem;">
+        <div id="banSlotRedWrap" class="hidden" style="margin-top:10px;font-size:.84rem;">
           紅方盲 Ban 藍方格號：
           <select id="redBanSlot">
             <option value="1">#1 號格</option><option value="2" selected>#2 號格</option>
@@ -1205,7 +1202,7 @@ async function tryRestoreRoomSession() {
     const p2btn = document.getElementById('btnCopyAiP2');
     if (p2btn) {
       p2btn.classList.toggle('hidden', !st.is_host);
-      p2btn.textContent = hostPlays ? '🔗 複製 AI 連線' : '🔗 複製 P2';
+      p2btn.textContent = '🔗 複製 P2';
     }
     if (st.is_host) {
       document.getElementById('roomInfoText').innerHTML = hostPlays
@@ -1292,7 +1289,7 @@ async function createRoomModal() {
   document.getElementById('roomBadge').textContent = hostPlays ? `房間 ${d.room_id}｜房主` : `房間 ${d.room_id}｜裁判觀戰`;
   document.getElementById('btnCopyAiP1')?.classList.toggle('hidden', hostPlays);
   const p2btn = document.getElementById('btnCopyAiP2');
-  if (p2btn) p2btn.textContent = hostPlays ? '🔗 複製 AI 連線' : '🔗 複製 P2';
+  if (p2btn) p2btn.textContent = '🔗 複製 P2';
   document.getElementById('roomInfoText').innerHTML = hostPlays
     ? `房號：<b>${d.room_id}</b> ｜ 挑戰者Token：<code>${d.p2_token}</code>（開戰後才擲硬幣決定藍紅！）`
     : `房號：<b>${d.room_id}</b> ｜ P1 Token：<code>${d.p1_token}</code> ｜ P2 Token：<code>${d.p2_token}</code>（裁判模式：房主純觀戰！）`;
@@ -3028,7 +3025,7 @@ window.addEventListener('keydown', (e) => {
 let V4_STATE = null, V4_ROSTER = [], V4_BOT_BY_NAME = {}, V4_MAP_LABELS = {};
 let v4PendingMap = null, v4PendingBot = null, v4PendingG5 = null;
 let v4MyOrder = [], v4SwapSel = -1, v4LockSlot = 1, v4G5ReadyToPick = false;
-let v4LastPhaseKey = '', v4FxTimer = null, v4MaxStageUnlocked = 1;
+let v4LastPhaseKey = '', v4FxTimer = null, v4MaxStageUnlocked = 1, v4JustSwapped = [], v4SwapFxTimer = null;
 
 function v4StageLevelForPhase(phase) {
   if (['lobby', 'coin_pick', 'map_bp_1'].includes(phase)) return 1;
@@ -3096,6 +3093,45 @@ async function v4Api(url, method='GET', body=null) {
   if (!r.ok) { alert(j.error || '操作失敗'); throw new Error(j.error); }
   return j;
 }
+
+function v4ActiveToken(side) {
+  if (ROOM && ROOM.is_solo) {
+    if (side === 'Red') return ROOM.red_token || ROOM.p2_token || ROOM.token;
+    return ROOM.blue_token || ROOM.p1_token || ROOM.token;
+  }
+  return ROOM ? ROOM.token : '';
+}
+function v4ActiveRole(s) {
+  if (ROOM && ROOM.is_solo && s) {
+    if (s.turn) return s.turn.side;
+    if (['swap_open','swap_lock','swap_blind','g5_blind_pick'].includes(s.phase)) {
+      const obj = s[s.phase === 'g5_blind_pick' ? 'g5_pick' : s.phase];
+      if (obj) return !obj.Blue_locked ? 'Blue' : (!obj.Red_locked ? 'Red' : 'Blue');
+    }
+  }
+  return s ? s.role : '';
+}
+
+enterSoloMode = async function() {
+  userCancelledAutoRestore = true;
+  const enableV41 = !!document.getElementById('createEnableV41')?.checked;
+  const d = await v4Api('/api/room/create', 'POST', { nick: 'Solo', solo: true, enable_v41: enableV41 });
+  ROOM = {
+    room_id: d.room_id, token: d.blue_token || d.host_token || d.token,
+    host_token: d.host_token || d.token,
+    p1_token: d.p1_token || d.blue_token || '',
+    p2_token: d.p2_token || d.red_token || '',
+    blue_token: d.blue_token || d.p1_token || '',
+    red_token: d.red_token || d.p2_token || '',
+    is_solo: true, is_host: true, host_plays: true, role: 'Blue',
+  };
+  saveRoomSession();
+  closeLobby();
+  document.getElementById('roomStatusBar')?.classList.remove('hidden');
+  document.getElementById('roomBadge').textContent = `🎮 本機雙控｜房間 ${d.room_id}${enableV41?' · v4.1':''}`;
+  playSfx('start');
+  startRoomPolling();
+};
 
 createRoomModal = async function() {
   userCancelledAutoRestore = true;
@@ -3173,8 +3209,9 @@ function v4RenderMaps() {
   const txt = document.getElementById('mapTurnText');
   const stat = document.getElementById('mapStatText');
   const confirmEl = document.getElementById('mapActionConfirm');
-  const isMyMap = s.turn && ['map_bp_1','map_bp_2'].includes(s.turn.stage) && s.turn.side === s.role;
-  const isMyDisrupt = s.turn && s.turn.stage === 'map_disrupt' && s.turn.side === s.role;
+  const myRole = v4ActiveRole(s);
+  const isMyMap = s.turn && ['map_bp_1','map_bp_2'].includes(s.turn.stage) && (s.turn.side === myRole);
+  const isMyDisrupt = s.turn && s.turn.stage === 'map_disrupt' && (s.turn.side === myRole);
   document.getElementById('v4DisruptBar')?.classList.toggle('hidden', !isMyDisrupt);
   document.getElementById('btnSkipMapBan')?.classList.add('hidden');
   document.getElementById('btnToDraft')?.setAttribute('disabled', 'disabled');
@@ -3189,28 +3226,47 @@ function v4RenderMaps() {
   }
   if (stat) stat.textContent = `BP ${s.bp_idx}/${s.bp_total}${s.enable_v41 ? ' · v4.1' : ''}`;
 
-  const chosenMt = document.getElementById('v4MapTypeSel')?.value || 'rush_open';
-  if (isMyMap && v4PendingMap) {
+  const mapSel = document.getElementById('v4MapTypeSel');
+  const myUsedList = (isMyMap && s.map_owners && s.map_owners[myRole] && s.map_owners[myRole][s.turn.kind]) || [];
+  if (mapSel) {
+    let curBad = false;
+    Array.from(mapSel.options).forEach(opt => {
+      const used = isMyMap && myUsedList.includes(opt.value);
+      opt.disabled = used;
+      opt.textContent = used ? `${v4MapLabel(opt.value)}（已選過）` : v4MapLabel(opt.value);
+      if (used && opt.value === mapSel.value) curBad = true;
+    });
+    if (curBad) {
+      const firstOk = Array.from(mapSel.options).find(o => !o.disabled);
+      if (firstOk) mapSel.value = firstOk.value;
+    }
+  }
+  const chosenMt = mapSel?.value || 'rush_open';
+  const myUsedCur = isMyMap && myUsedList.includes(chosenMt);
+  if (isMyMap && v4PendingMap && !myUsedCur) {
     const kl = s.turn.kind === 'primary' ? '主 50%' : '次 30%';
     confirmEl.classList.remove('hidden');
     confirmEl.innerHTML = `<span>確認鎖定 <b>M${v4PendingMap} ${kl}</b> 為 <b style="color:var(--gold);">${v4MapLabel(chosenMt)}</b>？</span><button class="primary" onclick="v4ConfirmMap()">✅ 確認鎖圖</button><button onclick="v4PendingMap=null;v4RenderMaps();">取消</button>`;
   } else {
     confirmEl.classList.add('hidden');
+    if (myUsedCur) v4PendingMap = null;
   }
 
   document.getElementById('mapGrid').innerHTML = [1,2,3,4].map(i => {
     const sl = s.map_slots[String(i)];
-    const pConf = isMyMap && s.turn.kind === 'primary' && sl.secondary === chosenMt;
-    const sConf = isMyMap && s.turn.kind === 'secondary' && sl.primary === chosenMt;
+    const pConf = isMyMap && s.turn.kind === 'primary' && (sl.secondary === chosenMt || myUsedCur);
+    const sConf = isMyMap && s.turn.kind === 'secondary' && (sl.primary === chosenMt || myUsedCur);
     const pCan = isMyMap && s.turn.kind === 'primary' && !sl.primary && !pConf;
     const sCan = isMyMap && s.turn.kind === 'secondary' && !sl.secondary && !sConf;
     const wLine = (s.weights_revealed && sl.weights)
       ? Object.entries(sl.weights).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v4MapLabel(k)} ${v}%`).join(' · ')
       : '其餘 20% 於第二輪選角後揭曉';
+    const pEmpty = myUsedCur && isMyMap && s.turn.kind === 'primary' ? '已選過此主圖' : (pConf ? '與次重複' : '空槽');
+    const sEmpty = myUsedCur && isMyMap && s.turn.kind === 'secondary' ? '已選過此次圖' : (sConf ? '與主重複' : '空槽');
     return `<div class="panel" style="padding:12px;border:${v4PendingMap===i?'2px solid var(--gold)':'1px solid var(--border)'};background:var(--panel2);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>M${i} 局</strong><span style="font-size:.72rem;color:var(--muted);">BO11</span></div>
-      <div ${pCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${pCan?'solid var(--gold)':'dashed #334155'};cursor:${pCan?'pointer':'default'};opacity:${pConf?0.45:1};"><span>主 50%</span><b>${sl.primary?v4MapLabel(sl.primary):(pConf?'與次重複':'空槽')}</b></div>
-      <div ${sCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${sCan?'solid var(--gold)':'dashed #334155'};cursor:${sCan?'pointer':'default'};opacity:${sConf?0.45:1};"><span>次 30%</span><b>${sl.secondary?v4MapLabel(sl.secondary):(sConf?'與主重複':'空槽')}</b></div>
+      <div ${pCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${pCan?'solid var(--gold)':'dashed #334155'};cursor:${pCan?'pointer':'default'};opacity:${pConf?0.45:1};"><span>主 50%</span><b>${sl.primary?v4MapLabel(sl.primary):pEmpty}</b></div>
+      <div ${sCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${sCan?'solid var(--gold)':'dashed #334155'};cursor:${sCan?'pointer':'default'};opacity:${sConf?0.45:1};"><span>次 30%</span><b>${sl.secondary?v4MapLabel(sl.secondary):sEmpty}</b></div>
       <div style="font-size:.73rem;color:var(--muted);line-height:1.4;">${wLine}</div>
     </div>`;
   }).join('');
@@ -3220,7 +3276,8 @@ async function v4ConfirmMap() {
   if (!v4PendingMap) return;
   const mt = document.getElementById('v4MapTypeSel').value;
   const mn = v4PendingMap; v4PendingMap = null;
-  await v4Api('/api/room/map_bp', 'POST', { room_id: ROOM.room_id, token: ROOM.token, match_num: mn, map_type: mt });
+  const side = V4_STATE && V4_STATE.turn ? V4_STATE.turn.side : 'Blue';
+  await v4Api('/api/room/map_bp', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), match_num: mn, map_type: mt });
   playSfx('turn');
   v4ShowFx(`🗺️ M${mn} 已鎖定｜${v4MapLabel(mt)}`);
   await pollRoom();
@@ -3233,7 +3290,8 @@ async function v4SubmitDisrupt() {
   const slot = document.getElementById('disruptSlot').value;
   const msg = act === 'skip' ? '確定放棄地形干擾？' : (act === 'reroll' ? `確定重抽 M${m1} ${slot==='primary'?'主圖':'次圖'}？` : `確定對調 M${m1} ↔ M${m2} 整組地形？`);
   if (!confirm(msg)) return;
-  await v4Api('/api/room/map_disrupt', 'POST', { room_id: ROOM.room_id, token: ROOM.token, action: act, match_num: m1, slot, match_a: m1, match_b: m2 });
+  const side = V4_STATE && V4_STATE.turn ? V4_STATE.turn.side : 'Blue';
+  await v4Api('/api/room/map_disrupt', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), action: act, match_num: m1, slot, match_a: m1, match_b: m2 });
   playSfx('lock');
   await pollRoom();
 }
@@ -3244,7 +3302,7 @@ function v4RenderDraft() {
   const txt = document.getElementById('draftTurnText');
   const hint = document.getElementById('draftHintText');
   const confirmEl = document.getElementById('draftActionConfirm');
-  const myTurn = s.turn && ['draft_1','draft_2'].includes(s.turn.stage) && s.turn.side === s.role;
+  const myTurn = s.turn && ['draft_1','draft_2'].includes(s.turn.stage) && (s.turn.side === v4ActiveRole(s));
   if (bar) bar.className = 'turn-bar ' + (s.turn && s.turn.side === 'Red' ? 'red' : 'blue');
   if (s.turn && ['draft_1','draft_2'].includes(s.turn.stage)) {
     if (txt) txt.textContent = `${myTurn?'👉 輪到你':'⏳ 等待 '+s.turn.side}：${s.turn.kind==='ban'?'BAN 角色':'PICK 角色'}`;
@@ -3316,24 +3374,70 @@ function v4RenderDraft() {
 
 async function v4ConfirmBot() {
   if (!v4PendingBot) return;
-  const bn = v4PendingBot, kind = V4_STATE.turn.kind; v4PendingBot = null;
-  await v4Api('/api/room/draft', 'POST', { room_id: ROOM.room_id, token: ROOM.token, bot_name: bn });
+  const bn = v4PendingBot, kind = V4_STATE.turn.kind, side = V4_STATE.turn.side; v4PendingBot = null;
+  await v4Api('/api/room/draft', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), bot_name: bn });
   playSfx(kind === 'ban' ? 'ban' : 'pick');
   const b = V4_BOT_BY_NAME[bn] || { title: bn, avatar: '' };
-  v4ShowFx(`${kind==='ban'?'🚫 BAN':'✅ PICK'}｜${b.title}`, kind === 'ban' ? 'ban' : (V4_STATE.role==='Blue'?'blue':'red'), b.avatar);
+  v4ShowFx(`${kind==='ban'?'🚫 BAN':'✅ PICK'}｜${b.title}`, kind === 'ban' ? 'ban' : (side==='Blue'?'blue':'red'), b.avatar);
   await pollRoom();
 }
 
 function v4EnsureOrder(s) {
-  if (!['Blue','Red'].includes(s.role)) return;
-  const base = s.phase === 'swap_open' ? s.draft[s.role].picks : (s.swap_open[s.role] || s.draft[s.role].picks);
+  const r = v4ActiveRole(s);
+  if (!['Blue','Red'].includes(r)) return;
+  const base = s.phase === 'swap_open' ? s.draft[r].picks : (s.swap_open[r] || s.draft[r].picks);
   if (v4MyOrder.length !== 4 || [...v4MyOrder].sort().join(',') !== [...base].sort().join(',')) {
     v4MyOrder = [...base]; v4SwapSel = -1;
   }
 }
+function v4BaseOrder(s) {
+  const r = v4ActiveRole(s);
+  if (!s || !['Blue','Red'].includes(r)) return [];
+  return s.phase === 'swap_open' ? s.draft[r].picks : (s.swap_open[r] || s.draft[r].picks);
+}
+function v4SwapDiff(a, b) {
+  if (!a || !b || a.length !== b.length) return 0;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
+  return d === 0 ? 0 : (d === 2 ? 1 : 2);
+}
 function v4ClickSwap(i) {
-  if (v4SwapSel === -1) v4SwapSel = i;
-  else { [v4MyOrder[v4SwapSel], v4MyOrder[i]] = [v4MyOrder[i], v4MyOrder[v4SwapSel]]; v4SwapSel = -1; }
+  const s = V4_STATE;
+  if (!s || !['swap_open', 'swap_blind'].includes(s.phase)) return;
+  const r = v4ActiveRole(s);
+  if (s[s.phase] && s[s.phase][r + '_locked']) return;
+  if (v4SwapSel === -1) { v4SwapSel = i; v4RenderOrders(); return; }
+  if (v4SwapSel === i) { v4SwapSel = -1; v4RenderOrders(); return; }
+  const trial = [...v4MyOrder];
+  [trial[v4SwapSel], trial[i]] = [trial[i], trial[v4SwapSel]];
+  const base = v4BaseOrder(s);
+  const dist = v4SwapDiff(base, trial);
+  if (dist > 1) {
+    v4ShowFx('⚠️ 最多只能互換 1 次（想換別組請先點回原位還原）', 'ban');
+    v4SwapSel = -1; v4RenderOrders(); return;
+  }
+  if (s.phase === 'swap_blind') {
+    const r = v4ActiveRole(s);
+    const opp = r === 'Blue' ? 'Red' : 'Blue';
+    const lockedIdx = (s.swap_lock && s.swap_lock[opp]) ? (s.swap_lock[opp] - 1) : -1;
+    if (lockedIdx >= 0 && trial[lockedIdx] !== base[lockedIdx]) {
+      const orig = s.draft[r].picks;
+      const isRevert = JSON.stringify(trial) === JSON.stringify(orig);
+      if (!isRevert) {
+        v4ShowFx(`🔒 M${lockedIdx+1} 已被對手硬鎖（僅允許撤回明換原位）`, 'ban');
+        v4SwapSel = -1; v4RenderOrders(); return;
+      }
+    }
+  }
+  const aIdx = v4SwapSel, bIdx = i;
+  const aName = v4BotTitle(v4MyOrder[aIdx]), bName = v4BotTitle(v4MyOrder[bIdx]);
+  v4MyOrder = trial; v4SwapSel = -1;
+  v4JustSwapped = [aIdx, bIdx];
+  if (v4SwapFxTimer) clearTimeout(v4SwapFxTimer);
+  v4SwapFxTimer = setTimeout(() => { v4JustSwapped = []; v4RenderOrders(); }, 1250);
+  playSfx('turn');
+  if (dist === 0) v4ShowFx(`↩ 已還原：M${aIdx+1} ${aName} ⇄ M${bIdx+1} ${bName}`);
+  else v4ShowFx(`🔁 已互換：M${aIdx+1} ${aName} ⇄ M${bIdx+1} ${bName}`);
   v4RenderOrders();
 }
 function v4SlotWLabel(i) {
@@ -3344,44 +3448,109 @@ function v4SlotWLabel(i) {
 function v4RenderOrders() {
   const s = V4_STATE; if (!s) return;
   v4EnsureOrder(s);
-  const titleMap = { swap_open:'【第 1 換・明換】最多互換 1 次，鎖定後同時攤牌', swap_lock:'【互鎖一格】點擊對手 M1~M4 鎖死（明換動過可撤回）', swap_blind:'【第 2 換・盲換】可再互換 0 或 1 次（含硬鎖＋撤回豁免）' };
+  const titleMap = {
+    swap_open: '【第 1 換・明換】最多互換 1 次，鎖定後同時攤牌',
+    swap_lock: '【互鎖一格】點擊對手 M1~M4 鎖死（明換動過可撤回）',
+    swap_blind: '【第 3 換・盲換】可再互換 0 或 1 次（含硬鎖＋撤回豁免）',
+    g5_blind_pick: '【G5 真・盲選】16 選 1（允許鏡像・五圖均勻盲抽 20 張）',
+    running_g5: '🔥 G5 決戰計算與錄製回放中…',
+    watching: '✅ 全部對局計算完畢（防劇透模式）',
+    finished: '🏆 本場對局已揭曉結束',
+  };
   document.getElementById('blindTitle').textContent = titleMap[s.phase] || '棒次心理戰';
-  const myL = ['Blue','Red'].includes(s.role) && s[s.phase] && s[s.phase][s.role + '_locked'];
+  const myRole = v4ActiveRole(s);
+  const myL = ['Blue','Red'].includes(myRole) && s[s.phase] && s[s.phase][myRole + '_locked'];
+  const bh = document.getElementById('blindHint');
+  if (bh) {
+    if (s.phase === 'swap_lock') bh.textContent = `👉 現在由「${myRole==='Blue'?'藍方':'紅方'}」操作：請點${myRole==='Blue'?'紅方':'藍方'}任一格鎖死，再按右側確認`;
+    else if (s.phase === 'swap_open' || s.phase === 'swap_blind') bh.textContent = `👉 現在由「${myRole==='Blue'?'藍方':'紅方'}」操作：點自己兩格互換（最多 1 次），再按右側確認`;
+    else if (s.phase === 'g5_blind_pick') bh.textContent = `👉 現在由「${myRole==='Blue'?'藍方':'紅方'}」在下方盲選 1 隻角色`;
+    else if (s.phase === 'running_g5') bh.textContent = '雙方 G5 已鎖定，後端正在計算並錄製回放…';
+    else bh.textContent = '四局／五局棒次已鎖定';
+  }
   const btn = document.getElementById('btnRunSeries');
   if (btn) {
-    btn.disabled = myL || !['Blue','Red'].includes(s.role) || !['swap_open','swap_lock','swap_blind'].includes(s.phase);
-    btn.textContent = s.phase === 'swap_open' ? '🔓 確認鎖定明換' : (s.phase === 'swap_lock' ? '🔒 確認鎖定對手一格' : '🚀 確認盲換並開打！');
+    btn.disabled = myL || !['Blue','Red'].includes(myRole) || !['swap_open','swap_lock','swap_blind'].includes(s.phase);
+    const sideTag = (ROOM && ROOM.is_solo) ? `（${myRole==='Blue'?'藍方':'紅方'}）` : '';
+    btn.textContent = (s.phase === 'swap_open' ? '🔓 確認鎖定明換' : (s.phase === 'swap_lock' ? '🔒 確認鎖定對手一格' : '🚀 確認盲換並開打！')) + sideTag;
   }
+  const renderG5SlotRow = (side) => {
+    if (!['g5_blind_pick','running_g5','watching','finished'].includes(s.phase) || !s.g5_pick) return '';
+    const isRevealG5 = ['running_g5','watching','finished'].includes(s.phase) && (s.g5_pick.Blue || s.g5_pick.Red);
+    const isMy = (side === myRole) || (ROOM && ROOM.is_solo);
+    const picked = (isRevealG5 || isMy) ? s.g5_pick[side] : null;
+    const locked = !!s.g5_pick[side + '_locked'];
+    if (picked) {
+      const gb = V4_BOT_BY_NAME[picked] || { title: picked, avatar: '' };
+      const mirror = isRevealG5 && s.g5_pick.Blue && s.g5_pick.Blue === s.g5_pick.Red;
+      return `<div class="order-item" style="display:flex;align-items:center;gap:10px;border:1px solid var(--accent);background:rgba(124,92,255,.14);margin-top:8px;">
+        <strong style="color:#c4b5fd;width:26px;">G5</strong>
+        <img src="${gb.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
+        <div style="flex:1;min-width:0;"><b>${gb.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${picked})</span><div style="font-size:.7rem;color:#c4b5fd;">五圖均勻盲抽 20 張${mirror?' · 鏡像戰!':''}</div></div>
+        <span style="color:#4ade80;font-size:.74rem;font-weight:700;">${isRevealG5?'🔥 揭曉':'🔒 已鎖'}</span>
+      </div>`;
+    }
+    return `<div class="order-item" style="display:flex;align-items:center;gap:10px;border:1px dashed var(--accent);background:rgba(124,92,255,.06);margin-top:8px;opacity:.8;">
+      <strong style="color:#c4b5fd;width:26px;">G5</strong>
+      <div style="flex:1;font-size:.8rem;color:var(--muted);">${locked?'🔒 已鎖定，等待揭曉…':'⏳ 盲選中…'}</div>
+    </div>`;
+  };
   for (const side of ['Blue','Red']) {
     const box = document.getElementById(side === 'Blue' ? 'orderBlue' : 'orderRed');
     if (!box) continue;
     const opp = side === 'Blue' ? 'Red' : 'Blue';
-    if (s.role === side) {
+    const g5Extra = renderG5SlotRow(side);
+    if (['running_g5','watching','finished'].includes(s.phase) && s.swap_blind && s.swap_blind[side]) {
+      box.innerHTML = s.swap_blind[side].map((n, i) => {
+        const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
+        return `<div class="order-item" style="display:flex;align-items:center;gap:10px;">
+          <strong style="color:var(--gold);width:26px;">M${i+1}</strong>
+          <img src="${b.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
+          <div style="flex:1;min-width:0;"><b>${b.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${n})</span><div style="font-size:.7rem;color:var(--muted);">${v4SlotWLabel(i)}</div></div>
+        </div>`;
+      }).join('') + g5Extra;
+      continue;
+    }
+    if (myRole === side) {
       box.innerHTML = v4MyOrder.map((n, i) => {
         const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
         const isHard = s.phase === 'swap_blind' && s.swap_lock[opp] === i + 1;
-        return `<div class="order-item" onclick="${!myL&&s.phase!=='swap_lock'?`v4ClickSwap(${i})`:''}" style="display:flex;align-items:center;gap:10px;cursor:${!myL&&s.phase!=='swap_lock'?'pointer':'default'};${v4SwapSel===i?'border:2px solid var(--gold);':''}">
+        const isFx = v4JustSwapped.includes(i);
+        const borderStyle = v4SwapSel===i ? 'border:2px solid var(--gold);box-shadow:0 0 16px rgba(245,197,66,.45);' : (isFx ? 'border:2px solid #38bdf8;box-shadow:0 0 22px rgba(56,189,248,.65);background:rgba(56,189,248,.14);' : '');
+        const canSwapNow = !myL && ['swap_open', 'swap_blind'].includes(s.phase);
+        return `<div class="order-item" onclick="${canSwapNow?`v4ClickSwap(${i})`:''}" style="display:flex;align-items:center;gap:10px;transition:.2s;user-select:none;cursor:${canSwapNow?'pointer':'default'};${borderStyle}">
           <strong style="color:var(--gold);width:26px;">M${i+1}</strong>
           <img src="${b.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
           <div style="flex:1;min-width:0;"><b>${b.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${n})</span><div style="font-size:.7rem;color:var(--muted);">${v4SlotWLabel(i)}</div></div>
           ${isHard?'<span style="color:#fda4af;font-size:.76rem;font-weight:700;">🔒 硬鎖</span>':''}
         </div>`;
-      }).join('');
+      }).join('') + g5Extra;
     } else {
       const oppArr = s.swap_open && s.swap_open[side];
       if (oppArr && s.phase !== 'swap_open') {
         box.innerHTML = oppArr.map((n, i) => {
           const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
           const sel = s.phase === 'swap_lock' && v4LockSlot === i + 1;
-          return `<div class="order-item" onclick="${s.phase==='swap_lock'&&!myL?`v4LockSlot=${i+1};v4RenderOrders();`:''}" style="display:flex;align-items:center;gap:10px;cursor:${s.phase==='swap_lock'&&!myL?'pointer':'default'};${sel?'border:2px solid var(--gold);':''}">
+          return `<div class="order-item" onclick="${s.phase==='swap_lock'&&!myL?`v4LockSlot=${i+1};v4RenderOrders();`:''}" style="display:flex;align-items:center;gap:10px;user-select:none;cursor:${s.phase==='swap_lock'&&!myL?'pointer':'default'};${sel?'border:2px solid var(--gold);':''}">
             <strong style="color:var(--gold);width:26px;">M${i+1}</strong>
             <img src="${b.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
             <div style="flex:1;min-width:0;"><b>${b.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${n})</span><div style="font-size:.7rem;color:var(--muted);">${v4SlotWLabel(i)}</div></div>
             ${sel?'<span style="color:var(--gold);font-size:.76rem;font-weight:700;">🔒 選中鎖定</span>':''}
           </div>`;
-        }).join('');
+        }).join('') + g5Extra;
+      } else if (ROOM && ROOM.is_solo && s.phase === 'swap_open') {
+        const picks = s.draft[side].picks || [];
+        box.innerHTML = picks.map((n, i) => {
+          const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
+          return `<div class="order-item" style="display:flex;align-items:center;gap:10px;opacity:.65;">
+            <strong style="color:var(--gold);width:26px;">M${i+1}</strong>
+            <img src="${b.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
+            <div style="flex:1;min-width:0;"><b>${b.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${n})</span><div style="font-size:.7rem;color:var(--muted);">${v4SlotWLabel(i)}</div></div>
+            <span style="font-size:.72rem;color:var(--muted);">輪替操盤</span>
+          </div>`;
+        }).join('') + g5Extra;
       } else {
-        box.innerHTML = `<div style="color:var(--muted);padding:26px;text-align:center;">🔒 雙方鎖定後同時攤牌</div>`;
+        box.innerHTML = `<div style="color:var(--muted);padding:26px;text-align:center;">🔒 雙方鎖定後同時攤牌</div>` + g5Extra;
       }
     }
   }
@@ -3389,35 +3558,53 @@ function v4RenderOrders() {
   if (g5p) {
     g5p.classList.toggle('hidden', s.phase !== 'g5_blind_pick');
     if (s.phase === 'g5_blind_pick') {
-      const lk = ['Blue','Red'].includes(s.role) && s.g5_pick[s.role + '_locked'];
+      const rs = document.getElementById('runStatus');
+      if (rs) rs.textContent = `🔥 2:2 戰平！G5 真・盲選中 — 🔵 藍方 ${s.g5_pick.Blue_locked?'✅ 已鎖定':'⏳ 思考中'} ｜ 🔴 紅方 ${s.g5_pick.Red_locked?'✅ 已鎖定':'⏳ 思考中'}`;
+      const g5Role = v4ActiveRole(s);
+      const lk = !['Blue','Red'].includes(g5Role) || !!s.g5_pick[g5Role + '_locked'];
+      const g5Btn = document.getElementById('btnV4G5Submit');
+      if (g5Btn) {
+        g5Btn.disabled = lk || !v4PendingG5;
+        g5Btn.textContent = lk ? '✅ 已鎖定，等待對手' : `🔒 鎖定 G5 盲選（${g5Role==='Blue'?'藍方':'紅方'}）`;
+      }
       const gc = document.getElementById('v4G5Confirm');
       if (!lk && v4PendingG5) {
         const gb = V4_BOT_BY_NAME[v4PendingG5] || { title: v4PendingG5, avatar: '' };
         gc.classList.remove('hidden');
-        gc.innerHTML = `<img src="${gb.avatar}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;object-position:center 18%;"><span>確認 G5 真・盲選：<b style="color:var(--gold);">${gb.title}</b> (${v4PendingG5})？</span><button class="primary" onclick="v4ConfirmG5()">✅ 確認鎖定</button><button onclick="v4PendingG5=null;v4RenderOrders();">取消</button>`;
-      } else gc.classList.add('hidden');
-      document.getElementById('v4G5Grid').innerHTML = V4_ROSTER.map(b => `<div class="bot-card" style="padding:7px;cursor:${lk?'default':'pointer'};${v4PendingG5===b.name?'border:2px solid var(--gold);box-shadow:0 0 18px rgba(245,197,66,.45);':''}" onclick="if(!${lk}){v4PendingG5='${b.name}';v4RenderOrders();}"><img src="${b.avatar}" style="width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 18%;border-radius:8px;"><div style="font-weight:800;font-size:.82rem;margin-top:4px;">${b.title}</div></div>`).join('');
+        gc.innerHTML = `<img src="${gb.avatar}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;object-position:center 18%;"><span><b>${g5Role==='Blue'?'🔵 藍方':'🔴 紅方'}</b> 確認 G5 真・盲選：<b style="color:var(--gold);">${gb.title}</b> (${v4PendingG5})？</span><button class="primary" onclick="v4ConfirmG5()">✅ 確認鎖定</button><button onclick="v4PendingG5=null;v4RenderOrders();">取消</button>`;
+      } else if (gc) gc.classList.add('hidden');
+      const myPicked = ['Blue','Red'].includes(g5Role) ? s.g5_pick[g5Role] : null;
+      document.getElementById('v4G5Grid').innerHTML = V4_ROSTER.map(b => {
+        const isPend = !lk && v4PendingG5 === b.name;
+        const isLockedPick = myPicked === b.name;
+        const bd = isPend ? 'border:2px solid var(--gold);box-shadow:0 0 18px rgba(245,197,66,.55);' : (isLockedPick ? 'border:2px solid #22c55e;box-shadow:0 0 16px rgba(34,197,94,.45);' : '');
+        const tag = isPend ? ' <span style="color:var(--gold);">（待確認）</span>' : (isLockedPick ? ' <span style="color:#4ade80;">（已鎖定）</span>' : '');
+        return `<div class="bot-card" style="padding:7px;cursor:${lk?'default':'pointer'};${bd}" onclick="if(!${lk}){v4PendingG5='${b.name}';v4RenderOrders();}"><img src="${b.avatar}" style="width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 18%;border-radius:8px;"><div style="font-weight:800;font-size:.82rem;margin-top:4px;">${b.title}${tag}</div></div>`;
+      }).join('');
     }
   }
 }
 
 startSeries = async function() {
   const s = V4_STATE; if (!s) return;
+  const side = v4ActiveRole(s);
+  const tok = v4ActiveToken(side);
   const desc = s.phase === 'swap_lock'
-    ? `確認硬鎖對手 M${v4LockSlot} 號格位嗎？`
-    : `確認提交這組棒次嗎？\n` + v4MyOrder.map((n,i)=>`M${i+1}: ${v4BotTitle(n)}`).join('\n');
+    ? `確認由 ${side} 硬鎖對手 M${v4LockSlot} 號格位嗎？`
+    : `確認由 ${side} 提交這組棒次嗎？\n` + v4MyOrder.map((n,i)=>`M${i+1}: ${v4BotTitle(n)}`).join('\n');
   if (!confirm(desc)) return;
-  if (s.phase === 'swap_open') await v4Api('/api/room/submit_open_swap', 'POST', { room_id: ROOM.room_id, token: ROOM.token, order: v4MyOrder });
-  else if (s.phase === 'swap_lock') await v4Api('/api/room/submit_lock', 'POST', { room_id: ROOM.room_id, token: ROOM.token, lock_slot: v4LockSlot });
-  else if (s.phase === 'swap_blind') await v4Api('/api/room/submit_blind', 'POST', { room_id: ROOM.room_id, token: ROOM.token, order: v4MyOrder });
+  if (s.phase === 'swap_open') await v4Api('/api/room/submit_open_swap', 'POST', { room_id: ROOM.room_id, token: tok, order: v4MyOrder });
+  else if (s.phase === 'swap_lock') await v4Api('/api/room/submit_lock', 'POST', { room_id: ROOM.room_id, token: tok, lock_slot: v4LockSlot });
+  else if (s.phase === 'swap_blind') await v4Api('/api/room/submit_blind', 'POST', { room_id: ROOM.room_id, token: tok, order: v4MyOrder });
   playSfx('lock'); v4SwapSel = -1;
   await pollRoom();
 };
 
 async function v4ConfirmG5() {
   if (!v4PendingG5) return;
-  if (!confirm(`確定 G5 真・盲選鎖定：${v4BotTitle(v4PendingG5)}？`)) return;
-  await v4Api('/api/room/submit_g5', 'POST', { room_id: ROOM.room_id, token: ROOM.token, bot_name: v4PendingG5 });
+  const side = v4ActiveRole(V4_STATE);
+  if (!confirm(`確定由 ${side} G5 真・盲選鎖定：${v4BotTitle(v4PendingG5)}？`)) return;
+  await v4Api('/api/room/submit_g5', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), bot_name: v4PendingG5 });
   playSfx('lock'); v4PendingG5 = null;
   await pollRoom();
 }
@@ -3428,10 +3615,19 @@ isMatchFullySeen = function(mi) {
   const gs = seriesData.matches[mi].games || [];
   return gs.length > 0 && gs.every((_, gi) => seenGames.has(`${mi}:${gi}`));
 };
+function v4EnterG5Pick() {
+  v4G5ReadyToPick = true;
+  if (ROOM && ROOM.room_id) {
+    try { localStorage.setItem('v4_g5_ready_' + ROOM.room_id, '1'); } catch (e) {}
+  }
+  goStage(3);
+  v4RenderOrders();
+}
 renderMatchTabs = function() {
   if (!seriesData) return;
-  const g5Btn = (V4_STATE && V4_STATE.phase === 'g5_blind_pick')
-    ? `<button class="primary" style="margin-left:auto;" onclick="v4G5ReadyToPick=true;goStage(3);v4RenderOrders();">🔥 前往 G5 真・盲選 →</button>` : '';
+  const all4Seen = [0,1,2,3].every(i => !seriesData.matches[i] || isMatchFullySeen(i));
+  const g5Btn = (V4_STATE && V4_STATE.phase === 'g5_blind_pick' && (!spoilerFreeMode || all4Seen))
+    ? `<button class="primary" style="margin-left:auto;" onclick="v4EnterG5Pick();">🔥 前往 G5 真・盲選 →</button>` : '';
   document.getElementById('matchTabs').innerHTML = seriesData.matches.map((m, i) => {
     const lbl = m.index === 5 ? 'G5 盲選' : `M${m.index}`;
     const show = !spoilerFreeMode || isMatchFullySeen(i);
@@ -3441,10 +3637,29 @@ renderMatchTabs = function() {
 renderGameStrip = function() {
   if (!seriesData) return;
   const m = seriesData.matches[curMatchIdx]; if (!m) return;
-  document.getElementById('gameStrip').innerHTML = (m.games||[]).map((g, gi) => {
+  const games = m.games || [];
+  let maxVisible = games.length - 1;
+  if (spoilerFreeMode) {
+    maxVisible = curGameIdx;
+    games.forEach((_, gi) => { if (seenGames.has(`${curMatchIdx}:${gi}`) && gi + 1 > maxVisible) maxVisible = gi + 1; });
+    maxVisible = Math.min(games.length - 1, maxVisible);
+  }
+  const pills = games.slice(0, maxVisible + 1).map((g, gi) => {
     const seen = !spoilerFreeMode || seenGames.has(`${curMatchIdx}:${gi}`);
     return `<button class="game-pill ${gi===curGameIdx?'active':''}" onclick="selectMatch(${curMatchIdx},${gi})">G${gi+1} · ${v4MapLabel(g.map_type)}${seen?` (${g.winner_side}勝)`:''}</button>`;
   }).join('');
+  const hiddenHint = (spoilerFreeMode && maxVisible < games.length - 1)
+    ? `<span class="game-pill" style="opacity:.5;cursor:default;background:var(--panel2);border:1px dashed var(--border);border-radius:999px;padding:4px 10px;font-size:.78rem;">G${maxVisible+2}…（未揭曉）</span>` : '';
+  document.getElementById('gameStrip').innerHTML = pills + hiddenHint;
+};
+const _origV4SelectMatch = selectMatch;
+selectMatch = function(mi, gi) {
+  _origV4SelectMatch(mi, gi);
+  if (seriesData && seriesData.matches[mi]) {
+    const m = seriesData.matches[mi];
+    const stEl = document.getElementById('seriesTitle');
+    if (stEl) stEl.textContent = `${m.index===5?'G5 盲選':'M'+m.index} · ${v4BotTitle(m.blue)} vs ${v4BotTitle(m.red)} · 第 ${gi+1} 局`;
+  }
 };
 updateLiveScoreBar = function() {
   const el = document.getElementById('liveScoreBar'); if (!el || !seriesData) return;
@@ -3457,16 +3672,60 @@ updateLiveScoreBar = function() {
   });
   el.innerHTML = `<span style="color:#60a5fa;font-weight:900;">Blue ${b}</span> : <span style="color:#f87171;font-weight:900;">${r} Red</span> <span style="font-size:.76rem;color:var(--muted);margin-left:8px;">（${spoilerFreeMode?'依已觀看進度即時更新，防劇透':'已揭曉完整比分'}）</span>`;
 };
+buildSummary = function() {
+  toggleSummary();
+};
+updateSeriesBanner = function() {
+  const d = seriesData;
+  const el = document.getElementById('seriesTitle');
+  if (!d || !el) return;
+  if (spoilerFreeMode) {
+    el.textContent = '👀 無劇透觀看模式（看完每局／跳過或按右上「🏆 揭曉總結」才會公布比分）';
+  } else {
+    const ptsB = d.pts ? d.pts.Blue : (d.pts_blue || 0);
+    const ptsR = d.pts ? d.pts.Red : (d.pts_red || 0);
+    const gb = (d.matches || []).reduce((acc, m) => acc + (m.blue_wins || 0), 0);
+    const gr = (d.matches || []).reduce((acc, m) => acc + (m.red_wins || 0), 0);
+    const wText = d.winner === 'Blue' ? '🔵 藍方勝' : (d.winner === 'Red' ? '🔴 紅方勝' : '🤝 2:2 戰平（待 G5）');
+    const g5Tag = (d.matches || []).some(m => m.index === 5) ? ' · 含 G5 盲選決戰' : '';
+    el.textContent = `🏆 ${wText}（總比分 ${ptsB}-${ptsR} ｜ 小分 ${gb}-${gr}${g5Tag}）`;
+  }
+};
 toggleSummary = function() {
   if (!seriesData) return;
   spoilerFreeMode = false;
   renderMatchTabs(); renderGameStrip(); updateLiveScoreBar();
-  document.getElementById('resHero').textContent = seriesData.winner === 'Blue' ? '🏆 藍方獲勝' : (seriesData.winner === 'Red' ? '🏆 紅方獲勝' : '比賽結束');
-  document.getElementById('resSub').textContent = `總比分 Blue ${seriesData.pts.Blue} - ${seriesData.pts.Red} Red`;
+  const resHero = document.getElementById('resHero');
+  if (resHero) resHero.textContent = seriesData.winner === 'Blue'
+    ? '🏆 🔵 藍方獲勝！'
+    : (seriesData.winner === 'Red'
+      ? '🏆 🔴 紅方獲勝！'
+      : (V4_STATE && V4_STATE.phase === 'g5_blind_pick' ? '🔥 2:2 戰平！進入 G5 真・盲選' : '比賽結束'));
+  const resSub = document.getElementById('resSub');
+  if (resSub) resSub.textContent = `總比分 Blue ${seriesData.pts.Blue} - ${seriesData.pts.Red} Red`;
   if (V4_STATE && V4_STATE.draft) {
     document.getElementById('resBans').innerHTML = `<div style="background:#0f172a;padding:8px;border-radius:8px;">🔵 BAN：${V4_STATE.draft.Blue.bans.map(v4BotTitle).join('、')||'—'}</div><div style="background:#0f172a;padding:8px;border-radius:8px;">🔴 BAN：${V4_STATE.draft.Red.bans.map(v4BotTitle).join('、')||'—'}</div>`;
   }
-  document.getElementById('resRows').innerHTML = (seriesData.matches||[]).map(m => `<div class="order-item" style="display:flex;justify-content:space-between;padding:8px 12px;"><span>${m.index===5?'G5 盲選':'M'+m.index}：${v4BotTitle(m.blue)} vs ${v4BotTitle(m.red)}${m.mirror?' (鏡像)':''}</span><b>${m.winner} 勝 (${m.blue_wins}-${m.red_wins})</b></div>`).join('');
+  const isG5Pending = V4_STATE && V4_STATE.phase === 'g5_blind_pick';
+  const btnResRematch = document.getElementById('btnResRematch');
+  if (btnResRematch) btnResRematch.classList.toggle('hidden', !!isG5Pending);
+  const g5Cta = isG5Pending
+    ? `<div style="text-align:center;margin-top:12px;"><button class="primary" style="padding:10px 22px;font-size:.96rem;" onclick="document.getElementById('resultOverlay').classList.add('hidden');v4EnterG5Pick();">🔥 前往 G5 真・盲選 →</button></div>`
+    : '';
+  document.getElementById('resRows').innerHTML = (seriesData.matches||[]).map(m => {
+    const bb = V4_BOT_BY_NAME[m.blue] || { title: m.blue, avatar: '' };
+    const rb = V4_BOT_BY_NAME[m.red] || { title: m.red, avatar: '' };
+    return `<div class="order-item" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px;">
+      <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <b>${m.index===5?'G5 盲選':'M'+m.index}</b>：
+        <img src="${bb.avatar}" style="width:24px;height:24px;border-radius:5px;object-fit:cover;object-position:center 18%;"><b>${bb.title}</b>
+        <span style="color:var(--muted);">vs</span>
+        <img src="${rb.avatar}" style="width:24px;height:24px;border-radius:5px;object-fit:cover;object-position:center 18%;"><b>${rb.title}</b>
+        ${m.mirror?'<span style="color:var(--gold);font-size:.76rem;">(鏡像)</span>':''}
+      </span>
+      <b style="color:${m.winner==='Blue'?'#60a5fa':'#f87171'};">${m.winner==='Blue'?'🔵 藍':'🔴 紅'}勝 (${m.blue_wins}-${m.red_wins})</b>
+    </div>`;
+  }).join('') + g5Cta;
   document.getElementById('resultOverlay').classList.remove('hidden');
 };
 
@@ -3486,11 +3745,28 @@ pollRoom = async function() {
   document.getElementById('btnReveal')?.classList.toggle('hidden', !(st.is_host && st.phase === 'watching'));
   document.getElementById('btnRematch')?.classList.toggle('hidden', !(st.is_host && (st.phase === 'watching' || st.phase === 'finished')));
   document.getElementById('roomBadge').textContent = `房間 ${st.room_id}｜${st.is_host&&st.host_plays===false?'👁 裁判觀戰':st.role}${st.enable_v41?' · v4.1':''}`;
+  const vsBox = document.getElementById('roomVsBox');
+  if (vsBox) {
+    if (st.phase && st.phase !== 'lobby' && st.sides && st.nicks) {
+      let blueName = '藍方待定', redName = '紅方待定';
+      if (st.sides.p1 === 'Blue') blueName = st.nicks.p1 || 'P1';
+      else if (st.sides.p2 === 'Blue') blueName = st.nicks.p2 || 'P2';
+      if (st.sides.p1 === 'Red') redName = st.nicks.p1 || 'P1';
+      else if (st.sides.p2 === 'Red') redName = st.nicks.p2 || 'P2';
+      if (ROOM && ROOM.is_solo) { blueName = blueName || 'Blue (本機)'; redName = redName || 'Red (本機)'; }
+      vsBox.innerHTML = `<span style="color:#60a5fa;">🔵 ${blueName}</span><span style="color:var(--muted);font-weight:400;">VS</span><span style="color:#f87171;">🔴 ${redName}</span>`;
+      vsBox.classList.remove('hidden');
+    } else {
+      vsBox.classList.add('hidden');
+    }
+  }
 
   if (st.phase !== v4LastPhaseKey) {
     v4LastPhaseKey = st.phase;
     if (st.phase === 'g5_blind_pick') { v4ShowFx('🔥 進入 M1~M4 回放 → G5 真・盲選'); playSfx('start'); }
-    else if (st.phase === 'finished') { playSfx('win'); }
+    else if (st.phase === 'running_g5') { roomReplayLoaded = false; }
+    else if (st.phase === 'watching') { roomReplayLoaded = false; }
+    else if (st.phase === 'finished') { roomReplayLoaded = false; playSfx('win'); }
   }
 
   if (st.phase === 'lobby') {
@@ -3524,7 +3800,13 @@ pollRoom = async function() {
   else if (['draft_1','draft_2'].includes(st.phase)) { goStage(2); v4RenderDraft(); }
   else if (['swap_open','swap_lock','swap_blind'].includes(st.phase)) { goStage(3); v4RenderOrders(); }
   else if (st.phase === 'g5_blind_pick') {
+    if (!v4G5ReadyToPick && ROOM && ROOM.room_id) {
+      try { if (localStorage.getItem('v4_g5_ready_' + ROOM.room_id) === '1') v4G5ReadyToPick = true; } catch (e) {}
+    }
     if (!v4G5ReadyToPick) goStage(4); else { goStage(3); v4RenderOrders(); }
+    if (st.g5_match && seriesData && seriesData.matches && seriesData.matches.length < 5) {
+      roomReplayLoaded = false;
+    }
     if (!roomReplayLoaded && !viewingHistory) {
       roomReplayLoaded = true;
       fetch(`/api/room/replay?room_id=${ROOM.room_id}&token=${encodeURIComponent(ROOM.token||'')}`)
@@ -3538,10 +3820,26 @@ pollRoom = async function() {
           }
         }).catch(()=>{ roomReplayLoaded = false; });
     }
+  } else if (['running','running_g5'].includes(st.phase)) {
+    goStage(3);
+    const rs = document.getElementById('runStatus');
+    if (rs) rs.textContent = st.phase === 'running_g5'
+      ? '🔥 雙方 G5 盲選已鎖定！後端正在計算 G5 決戰並錄製回放…'
+      : '⚔️ 雙方已鎖定！後端正在計算 M1～M4 並錄製全部回放…';
+    v4RenderOrders();
   } else if (['watching','finished'].includes(st.phase)) {
-    goStage(4);
     const canReplay = (st.phase === 'finished') || (st.phase === 'watching' && st.is_host);
-    if (canReplay && !roomReplayLoaded && !viewingHistory) {
+    if (!canReplay) {
+      goStage(3);
+      const rs = document.getElementById('runStatus');
+      if (rs) rs.textContent = '👀 比賽已計算完成（防劇透中），等待房主觀看並按下「揭曉總結」…';
+      return;
+    }
+    goStage(4);
+    if (st.g5_match && seriesData && seriesData.matches && seriesData.matches.length < 5) {
+      roomReplayLoaded = false;
+    }
+    if (!roomReplayLoaded && !viewingHistory) {
       roomReplayLoaded = true;
       fetch(`/api/room/replay?room_id=${ROOM.room_id}&token=${encodeURIComponent(ROOM.token||'')}`)
         .then(res => res.ok ? res.json() : null)
@@ -3563,7 +3861,10 @@ pollRoom = async function() {
     const d = await res.json();
     V4_ROSTER = d.roster || [];
     V4_BOT_BY_NAME = {};
-    for (const b of V4_ROSTER) V4_BOT_BY_NAME[b.name] = b;
+    for (const b of V4_ROSTER) {
+      V4_BOT_BY_NAME[b.name] = b;
+      BOT_TITLES[b.name] = b.title;
+    }
     const sel = document.getElementById('v4MapTypeSel');
     if (sel) {
       sel.innerHTML = '';

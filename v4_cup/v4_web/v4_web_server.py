@@ -180,6 +180,10 @@ def _load_rooms_state() -> None:
             elif rm.get("phase") == "running_g5":
                 rm["phase"] = "g5_blind_pick"
                 rm["running_msg"] = "伺服器曾重啟，請重新鎖定 G5 盲選。"
+            if rm.get("g5_match") and "red_wins" not in rm["g5_match"] and isinstance(rm["g5_match"].get("red"), int):
+                g5 = rm["g5_match"]
+                g5["red_wins"] = g5["red"]
+                g5["red"] = (rm.get("g5_pick") or {}).get("Red") or g5.get("blue") or ""
             ROOMS[rid] = rm
             loaded += 1
         print(f"Restored {loaded} v4 room(s) from rooms_state.json", flush=True)
@@ -359,6 +363,10 @@ def new_room(host_nick: str = "Host", seed: int | None = None, host_plays: bool 
         "coin_winner": None,
         "bp_idx": 0,
         "map_slots": {str(i): {"primary": None, "secondary": None, "weights": None} for i in range(1, 5)},
+        "map_owners": {
+            "Blue": {"primary": [], "secondary": []},
+            "Red": {"primary": [], "secondary": []},
+        },
         "weights_revealed": False,
         "draft": {
             "Blue": {"bans": [], "picks": []},
@@ -476,6 +484,7 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
         "bp_idx": rm["bp_idx"],
         "bp_total": len(_steps_for_room(rm)),
         "map_slots": rm["map_slots"],
+        "map_owners": rm.get("map_owners") or {"Blue": {"primary": [], "secondary": []}, "Red": {"primary": [], "secondary": []}},
         "weights_revealed": rm["weights_revealed"],
         "draft": rm["draft"],
         "swap_open": so_pub,
@@ -573,7 +582,7 @@ def _run_g5_worker(rid: str):
         rm.setdefault("replays", {}).update(rps)
         rm["g5_match"] = {
             "index": 5, "blue": bn, "red": rn, "winner": mw,
-            "blue_wins": wb, "red": wr, "games": games, "mirror": (bn == rn),
+            "blue_wins": wb, "red_wins": wr, "games": games, "mirror": (bn == rn),
         }
         rm["winner"] = mw
         rm["phase"] = "watching"
@@ -727,10 +736,10 @@ class Handler(BaseHTTPRequestHandler):
                     out_matches.append({
                         "index": m["index"],
                         "blue": m["blue"],
-                        "red": m["red"],
+                        "red": m["red"] if isinstance(m.get("red"), str) else ((rm.get("g5_pick") or {}).get("Red") or ""),
                         "winner": m["winner"],
-                        "blue_wins": m["blue_wins"],
-                        "red_wins": m["red_wins"],
+                        "blue_wins": m.get("blue_wins", 0),
+                        "red_wins": m.get("red_wins", m.get("red") if isinstance(m.get("red"), int) else 0),
                         "mirror": bool(m.get("mirror", False)),
                         "weights": m.get("weights"),
                         "games": m_games,
@@ -807,9 +816,19 @@ class Handler(BaseHTTPRequestHandler):
             nick = str(body.get("nick") or "Host")[:24]
             host_plays = bool(body.get("host_plays", True))
             enable_v41 = bool(body.get("enable_v41", False))
+            solo = bool(body.get("solo", False))
             raw_seed = body.get("seed")
             seed = int(raw_seed) if (raw_seed not in (None, "")) else None
-            rm = new_room(nick, seed, host_plays=host_plays, enable_v41=enable_v41)
+            rm = new_room(nick, seed, host_plays=(host_plays or solo), enable_v41=enable_v41)
+            if solo:
+                rm["solo"] = True
+                rm["nicks"]["p1"] = "Blue (本機)"
+                rm["nicks"]["p2"] = "Red (本機)"
+                rm["p1_claimed"] = True
+                rm["p2_claimed"] = True
+                rm["sides"]["p1"] = "Blue"
+                rm["sides"]["p2"] = "Red"
+                rm["phase"] = "map_bp_1"
             with ROOMS_LOCK:
                 ROOMS[rm["room_id"]] = rm
                 _save_rooms_state()
@@ -819,7 +838,10 @@ class Handler(BaseHTTPRequestHandler):
                 "host_token": rm["host_token"],
                 "p1_token": rm["tokens"]["p1"],
                 "p2_token": rm["tokens"]["p2"],
-                "host_plays": host_plays,
+                "blue_token": rm["tokens"]["p1"] if solo else "",
+                "red_token": rm["tokens"]["p2"] if solo else "",
+                "solo": solo,
+                "host_plays": rm["host_plays"],
                 "enable_v41": enable_v41,
                 "seed": rm["seed"],
                 "state": serialize_room(rm, rm["host_token"]),
@@ -942,6 +964,13 @@ class Handler(BaseHTTPRequestHandler):
                 if rm["map_slots"][match_num][other_key] == map_type:
                     self._send_json({"error": f"M{match_num} primary and secondary cannot be the same terrain ({map_type})"}, 400)
                     return
+                owners = rm.setdefault("map_owners", {"Blue": {"primary": [], "secondary": []}, "Red": {"primary": [], "secondary": []}})
+                role_list = owners.setdefault(role, {"primary": [], "secondary": []}).setdefault(slot_key, [])
+                if map_type in role_list:
+                    kind_zh = "主" if slot_key == "primary" else "次"
+                    self._send_json({"error": f"你已選過 {map_type} 作為{kind_zh}圖（每人每種地形主／次最多各選 1 次）"}, 400)
+                    return
+                role_list.append(map_type)
                 rm["map_slots"][match_num][slot_key] = map_type
                 rm["bp_idx"] += 1
                 _advance_bp_phase(rm)

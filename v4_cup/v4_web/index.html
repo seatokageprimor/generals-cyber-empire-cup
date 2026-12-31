@@ -3103,7 +3103,10 @@ function v4ActiveToken(side) {
 }
 function v4ActiveRole(s) {
   if (ROOM && ROOM.is_solo && s) {
-    if (s.turn) return s.turn.side;
+    if (s.turn && s.turn.side && s.turn.side !== 'Both') return s.turn.side;
+    if (s.phase === 'map_disrupt' && s.map_disrupt) {
+      return !s.map_disrupt.Blue_locked ? 'Blue' : (!s.map_disrupt.Red_locked ? 'Red' : 'Blue');
+    }
     if (['swap_open','swap_lock','swap_blind','g5_blind_pick'].includes(s.phase)) {
       const obj = s[s.phase === 'g5_blind_pick' ? 'g5_pick' : s.phase];
       if (obj) return !obj.Blue_locked ? 'Blue' : (!obj.Red_locked ? 'Red' : 'Blue');
@@ -3211,13 +3214,16 @@ function v4RenderMaps() {
   const confirmEl = document.getElementById('mapActionConfirm');
   const myRole = v4ActiveRole(s);
   const isMyMap = s.turn && ['map_bp_1','map_bp_2'].includes(s.turn.stage) && (s.turn.side === myRole);
-  const isMyDisrupt = s.turn && s.turn.stage === 'map_disrupt' && (s.turn.side === myRole);
+  const md = s.map_disrupt || {};
+  const isMyDisrupt = s.turn && s.turn.stage === 'map_disrupt' && ['Blue','Red'].includes(myRole) && !md[myRole + '_locked'];
   document.getElementById('v4DisruptBar')?.classList.toggle('hidden', !isMyDisrupt);
   document.getElementById('btnSkipMapBan')?.classList.add('hidden');
   document.getElementById('btnToDraft')?.setAttribute('disabled', 'disabled');
   if (bar) bar.className = 'turn-bar ' + (s.turn && s.turn.side === 'Red' ? 'red' : 'blue');
   if (s.turn && s.turn.stage === 'map_disrupt') {
-    if (txt) txt.textContent = `⚡ ${s.turn.side === s.role ? '輪到你' : '等待 ' + s.turn.side}：地形干擾特權（重抽 / 對調 / 放棄）`;
+    const bSt = md.Blue_locked ? '✅ 已鎖定' : '⏳ 思考中';
+    const rSt = md.Red_locked ? '✅ 已鎖定' : '⏳ 思考中';
+    if (txt) txt.textContent = `⚡ 雙方同時盲選地形干擾（🔵 藍方 ${bSt} ｜ 🔴 紅方 ${rSt}）— 雙鎖定後同時執行揭曉`;
   } else if (s.turn && ['map_bp_1','map_bp_2'].includes(s.turn.stage)) {
     const kl = s.turn.kind === 'primary' ? '主圖 50%' : '次圖 30%';
     if (txt) txt.textContent = `${s.turn.side === s.role ? '👉 輪到你' : '⏳ 等待 ' + s.turn.side}：鎖定「${kl}」`;
@@ -3290,7 +3296,7 @@ async function v4SubmitDisrupt() {
   const slot = document.getElementById('disruptSlot').value;
   const msg = act === 'skip' ? '確定放棄地形干擾？' : (act === 'reroll' ? `確定重抽 M${m1} ${slot==='primary'?'主圖':'次圖'}？` : `確定對調 M${m1} ↔ M${m2} 整組地形？`);
   if (!confirm(msg)) return;
-  const side = V4_STATE && V4_STATE.turn ? V4_STATE.turn.side : 'Blue';
+  const side = v4ActiveRole(V4_STATE);
   await v4Api('/api/room/map_disrupt', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), action: act, match_num: m1, slot, match_a: m1, match_b: m2 });
   playSfx('lock');
   await pollRoom();

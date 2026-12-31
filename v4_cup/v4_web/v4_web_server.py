@@ -114,9 +114,8 @@ BP_STEPS_V41 = [
     # map_bp_2: R1(primary) -> B1(primary)
     ("map_bp_2",    "Red",  "primary"),
     ("map_bp_2",    "Blue", "primary"),
-    # map_disrupt: Red then Blue each get 1 disrupt (reroll / swap / skip); remaining 2 secondary slots auto-filled after!
-    ("map_disrupt", "Red",  "disrupt"),
-    ("map_disrupt", "Blue", "disrupt"),
+    # map_disrupt: simultaneous blind pick by BOTH Red & Blue (reroll / swap / skip); applied & revealed together!
+    ("map_disrupt", "Both", "disrupt"),
     # draft_2: R3 -> B3 -> R4 -> B4 -> B4 -> R4
     ("draft_2",     "Red",  "ban"),
     ("draft_2",     "Blue", "ban"),
@@ -174,6 +173,19 @@ def _load_rooms_state() -> None:
             if not isinstance(rm, dict):
                 continue
             rm.setdefault("replays", {})
+            # Migrate v4.1 rooms created under old 20-step BP_STEPS_V41 (2 disrupt steps) to new 19-step simultaneous disrupt
+            if rm.get("enable_v41"):
+                dr = rm.get("draft") or {"Blue": {"bans": [], "picks": []}, "Red": {"bans": [], "picks": []}}
+                bp2 = max(0, len(dr.get("Blue", {}).get("picks", [])) - 2)
+                rp2 = max(0, len(dr.get("Red", {}).get("picks", [])) - 2)
+                bb2 = max(0, len(dr.get("Blue", {}).get("bans", [])) - 1)
+                rb2 = max(0, len(dr.get("Red", {}).get("bans", [])) - 1)
+                if rm.get("phase") in ("swap_open", "swap_lock", "swap_blind", "g5_blind_pick", "watching", "finished"):
+                    rm["bp_idx"] = len(BP_STEPS_V41)
+                elif rm.get("phase") == "draft_2":
+                    rm["bp_idx"] = 13 + bb2 + rb2 + bp2 + rp2
+                elif rm.get("phase") == "map_disrupt":
+                    rm["bp_idx"] = 12
             if rm.get("phase") == "running":
                 rm["phase"] = "swap_blind"
                 rm["running_msg"] = "伺服器曾重啟，請重新鎖定盲換以繼續。"
@@ -350,6 +362,7 @@ def new_room(host_nick: str = "Host", seed: int | None = None, host_plays: bool 
         "created_at": time.time(),
         "enable_v41": bool(enable_v41),
         "disrupt_log": [],
+        "map_disrupt": {"Blue": None, "Red": None, "Blue_locked": False, "Red_locked": False},
         "host_plays": bool(host_plays),
         "host_token": host_tok,
         "host_nick": host_nick,
@@ -457,10 +470,18 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
     if phase == "watching" and not is_host:
         pub_msg = "🔒 比賽已計算完畢，等待房主按「揭曉總結」通知所有人（防劇透中）…"
 
+    md_raw = rm.get("map_disrupt") or {"Blue": None, "Red": None, "Blue_locked": False, "Red_locked": False}
+    md_pub = {
+        "Blue_locked": bool(md_raw.get("Blue_locked")),
+        "Red_locked": bool(md_raw.get("Red_locked")),
+        "Blue": md_raw.get("Blue") if (is_blue or phase != "map_disrupt") else None,
+        "Red": md_raw.get("Red") if (is_red or phase != "map_disrupt") else None,
+    }
     return {
         "version": "v4.1" if rm.get("enable_v41") else "v4",
         "enable_v41": bool(rm.get("enable_v41", False)),
         "disrupt_log": rm.get("disrupt_log", []),
+        "map_disrupt": md_pub,
         "room_id": rm["room_id"],
         "seed": rm["seed"],
         "phase": phase,
@@ -993,42 +1014,64 @@ class Handler(BaseHTTPRequestHandler):
                 if not t or t["stage"] != "map_disrupt":
                     self._send_json({"error": "not map_disrupt phase"}, 400)
                     return
-                if role != t["side"]:
-                    self._send_json({"error": f"waiting for {t['side']}"}, 403)
+                if role not in ("Blue", "Red"):
+                    self._send_json({"error": "only Blue/Red can submit map_disrupt"}, 403)
+                    return
+                md = rm.setdefault("map_disrupt", {"Blue": None, "Red": None, "Blue_locked": False, "Red_locked": False})
+                if md.get(f"{role}_locked"):
+                    self._send_json({"error": f"{role} already locked map_disrupt"}, 400)
                     return
                 action = str(body.get("action") or "skip")
-                dlog = rm.setdefault("disrupt_log", [])
                 if action == "skip":
-                    dlog.append({"side": role, "action": "skip", "msg": f"{role} 放棄地形干擾"})
+                    entry = {"action": "skip"}
                 elif action == "reroll":
                     mnum = str(body.get("match_num") or "")
                     slot_key = str(body.get("slot") or "primary")
                     if mnum not in rm["map_slots"] or slot_key not in ("primary", "secondary"):
                         self._send_json({"error": "invalid match_num or slot"}, 400)
                         return
-                    sl = rm["map_slots"][mnum]
-                    if sl[slot_key] is None:
+                    if rm["map_slots"][mnum][slot_key] is None:
                         self._send_json({"error": f"M{mnum} {slot_key} is empty"}, 400)
                         return
-                    other_key = "secondary" if slot_key == "primary" else "primary"
-                    old_t = sl[slot_key]
-                    pool = [x for x in MAP_TYPES if x not in (old_t, sl[other_key])]
-                    rng = random.Random(rm["seed"] + rm["bp_idx"] * 131)
-                    sl[slot_key] = rng.choice(pool)
-                    dlog.append({"side": role, "action": "reroll", "match_num": int(mnum), "slot": slot_key, "from": old_t, "to": sl[slot_key], "msg": f"{role} 重抽 M{mnum} {slot_key}: {old_t} -> {sl[slot_key]}"})
+                    entry = {"action": "reroll", "match_num": mnum, "slot": slot_key}
                 elif action == "swap":
                     ma = str(body.get("match_a") or "")
                     mb = str(body.get("match_b") or "")
                     if ma not in rm["map_slots"] or mb not in rm["map_slots"] or ma == mb:
                         self._send_json({"error": "invalid match_a / match_b"}, 400)
                         return
-                    rm["map_slots"][ma], rm["map_slots"][mb] = rm["map_slots"][mb], rm["map_slots"][ma]
-                    dlog.append({"side": role, "action": "swap", "match_a": int(ma), "match_b": int(mb), "msg": f"{role} 對調 M{ma} ↔ M{mb} 地形設定"})
+                    entry = {"action": "swap", "match_a": ma, "match_b": mb}
                 else:
                     self._send_json({"error": "invalid action (skip|reroll|swap)"}, 400)
                     return
-                rm["bp_idx"] += 1
-                _advance_bp_phase(rm)
+                md[role] = entry
+                md[f"{role}_locked"] = True
+                # Execute BOTH simultaneously only after both Blue & Red lock!
+                if md["Blue_locked"] and md["Red_locked"]:
+                    dlog = rm.setdefault("disrupt_log", [])
+                    for idx_s, sname in enumerate(("Red", "Blue")):
+                        e = md[sname]
+                        act = e["action"]
+                        if act == "skip":
+                            dlog.append({"side": sname, "action": "skip", "msg": f"{sname} 放棄地形干擾"})
+                        elif act == "reroll":
+                            mnum, slot_key = e["match_num"], e["slot"]
+                            sl = rm["map_slots"][mnum]
+                            if sl[slot_key] is None:
+                                dlog.append({"side": sname, "action": "skip", "msg": f"{sname} 重抽 M{mnum} {slot_key} 失敗（已成空槽）"})
+                            else:
+                                other_key = "secondary" if slot_key == "primary" else "primary"
+                                old_t = sl[slot_key]
+                                pool = [x for x in MAP_TYPES if x not in (old_t, sl[other_key])]
+                                rng = random.Random(rm["seed"] + (rm["bp_idx"] + idx_s + 1) * 131)
+                                sl[slot_key] = rng.choice(pool)
+                                dlog.append({"side": sname, "action": "reroll", "match_num": int(mnum), "slot": slot_key, "from": old_t, "to": sl[slot_key], "msg": f"{sname} 重抽 M{mnum} {slot_key}: {old_t} -> {sl[slot_key]}"})
+                        elif act == "swap":
+                            ma, mb = e["match_a"], e["match_b"]
+                            rm["map_slots"][ma], rm["map_slots"][mb] = rm["map_slots"][mb], rm["map_slots"][ma]
+                            dlog.append({"side": sname, "action": "swap", "match_a": int(ma), "match_b": int(mb), "msg": f"{sname} 對調 M{ma} ↔ M{mb} 地形設定"})
+                    rm["bp_idx"] += 1
+                    _advance_bp_phase(rm)
                 _save_rooms_state()
                 self._send_json(serialize_room(rm, tok))
                 return

@@ -46,9 +46,37 @@
 
 ---
 
-## 四、啟動方式
+## 四、可選賽制：`v4.1`（兩主一次 ＋ 地形干擾）
+
+在大廳建房時勾選 **`🧪 每隊 2 主 1 次 + 1 次地形干擾`** 即可開啟（預設關閉，不影響經典 `v4.0` 20 步）：
+
+1. **`map_bp_1`**：`B1(主) → R1(主) → R2(次) → B2(次)`（每隊先鎖 `1 主 + 1 次`）
+2. **`draft_1`**：`B3 Ban → R3 Ban → B4 → R4 → R4 → B4`
+3. **`map_bp_2`**：`R1(主) → B1(主)`（合計 **每隊 `2 主 + 1 次`**，保留 2 個次圖空槽）
+4. **`map_disrupt`（地形干擾，`POST /api/room/map_disrupt`）**：
+   - `R → B` 依序各有 `1` 次一次性特權：**`reroll` 重抽單格**／**`swap` 兩局整組對調**／**`skip` 放棄干擾**。
+   - 干擾結束後系統自動補齊剩下 2 個次圖空槽（嚴格保證同局 `primary != secondary`）。
+5. **`draft_2`**：`R3 Ban → B3 Ban → R4 → B4 → B4 → R4`（結束後揭曉四局最終 `50/30/20` 權重）
+6. 其餘流程（明換 → 互鎖一格 → 盲換 → `M1～M4 BO11` 搶 `3` → `2:2` 進 `G5` 真盲選）與 `v4.0` 完全相同。
+
+---
+
+## 五、網頁介面與 API（基於完整 v3.1 `bp_web/index.html`）
+
+- **純觀戰裁判模式（`host_plays: false`）**：獨立簽發 `host_token` / `p1_token` / `p2_token`，`POST /api/room/join` 支援 `token` 綁定入座防搶位與 `spectator` 去重名單。
+- **防劇透流程**：
+  - `M1～M4` / `G5` 算完停在 `watching`，房主按下 **`POST /api/room/reveal`（揭曉總結）** 後才對全員公開。
+  - `2:2` 進入 `g5_blind_pick` 時，前端預設停在 **Stage 4 無劇透回放 `M1～M4`**（隱藏 `2:2` 比分與未看過場次勝負），可點 **`🔥 前往 G5 真・盲選 →`** 再選角。
+- **完整回放與持久化**：
+  - `GET /api/room/replay?room_id=...&token=...`（無 `key` 回傳完整 `series` JSON；有 `key=M:G` 回傳單局）。
+  - `GET /api/history`、`GET /api/history/replay?id=...`、伺服器 `rooms_state.json` 自動存檔與還原。
+  - 前端含 `localStorage` 自動重連（`404` 靜默退回大廳不跳 `alert`）、鎖圖／BP／棒次／G5 二次確認、頂部 `1 / 2 / 3 / 4` 頁籤**逐格開放**、LoL 轉播槽位、迷霧 POV 與 SVG 兵力／領地折線圖、鍵盤快捷鍵與音效。
+
+---
+
+## 六、啟動方式
 
 ```powershell
-& "C:\Users\sf364\AppData\Local\Python\pythoncore-3.15-64\python.exe" "C:\Users\sf364\gemini\generals-ai-16\v4\v4_web\v4_web_server.py" --host 0.0.0.0 --port 3196
+& "C:\Users\sf364\AppData\Local\Python\pythoncore-3.15-64\python.exe" "v4_cup\v4_web\v4_web_server.py" --host 0.0.0.0 --port 3196
 ```
 瀏覽器打開：`http://127.0.0.1:3196`（詳見 [V4_ALPHA_REPORT.md](V4_ALPHA_REPORT.md) 與 [V4_SPEC.md](V4_SPEC.md)）。

@@ -97,8 +97,96 @@ BP_STEPS = [
     ("draft_2",  "Red",  "pick"),
 ]
 
+# v4.1 optional ruleset: 2 Primary + 1 Secondary per team (2 secondary slots random) + 1 Map Disrupt each before draft_2
+BP_STEPS_V41 = [
+    # map_bp_1: B1(primary) -> R1(primary) -> R2(secondary) -> B2(secondary)
+    ("map_bp_1",    "Blue", "primary"),
+    ("map_bp_1",    "Red",  "primary"),
+    ("map_bp_1",    "Red",  "secondary"),
+    ("map_bp_1",    "Blue", "secondary"),
+    # draft_1: B3 -> R3 -> B4 -> R4 -> R4 -> B4
+    ("draft_1",     "Blue", "ban"),
+    ("draft_1",     "Red",  "ban"),
+    ("draft_1",     "Blue", "pick"),
+    ("draft_1",     "Red",  "pick"),
+    ("draft_1",     "Red",  "pick"),
+    ("draft_1",     "Blue", "pick"),
+    # map_bp_2: R1(primary) -> B1(primary)
+    ("map_bp_2",    "Red",  "primary"),
+    ("map_bp_2",    "Blue", "primary"),
+    # map_disrupt: Red then Blue each get 1 disrupt (reroll / swap / skip); remaining 2 secondary slots auto-filled after!
+    ("map_disrupt", "Red",  "disrupt"),
+    ("map_disrupt", "Blue", "disrupt"),
+    # draft_2: R3 -> B3 -> R4 -> B4 -> B4 -> R4
+    ("draft_2",     "Red",  "ban"),
+    ("draft_2",     "Blue", "ban"),
+    ("draft_2",     "Red",  "pick"),
+    ("draft_2",     "Blue", "pick"),
+    ("draft_2",     "Blue", "pick"),
+    ("draft_2",     "Red",  "pick"),
+]
+
+
+def _steps_for_room(rm: dict):
+    return BP_STEPS_V41 if rm.get("enable_v41") else BP_STEPS
+
+
+def _fill_missing_map_slots(rm: dict):
+    rng = random.Random(rm["seed"] + 777)
+    for i in range(1, 5):
+        sl = rm["map_slots"][str(i)]
+        if sl["primary"] is None:
+            pool = [t for t in MAP_TYPES if t != sl["secondary"]]
+            sl["primary"] = rng.choice(pool)
+        if sl["secondary"] is None:
+            pool = [t for t in MAP_TYPES if t != sl["primary"]]
+            sl["secondary"] = rng.choice(pool)
+
 ROOMS: dict[str, dict] = {}
 ROOMS_LOCK = threading.Lock()
+REPLAYS_DIR = os.path.join(HERE, "replays")
+ROOMS_STATE_FILE = os.path.join(HERE, "rooms_state.json")
+
+
+def _save_rooms_state() -> None:
+    try:
+        snap = {}
+        for rid, rm in ROOMS.items():
+            snap[rid] = {k: v for k, v in rm.items() if k != "replays"}
+        tmp = ROOMS_STATE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, ROOMS_STATE_FILE)
+    except Exception as e:
+        print(f"[v4 rooms state save error] {e}", flush=True)
+
+
+def _load_rooms_state() -> None:
+    if not os.path.isfile(ROOMS_STATE_FILE):
+        return
+    try:
+        with open(ROOMS_STATE_FILE, "r", encoding="utf-8") as f:
+            snap = json.load(f)
+        if not isinstance(snap, dict):
+            return
+        loaded = 0
+        for rid, rm in snap.items():
+            if not isinstance(rm, dict):
+                continue
+            rm.setdefault("replays", {})
+            if rm.get("phase") == "running":
+                rm["phase"] = "swap_blind"
+                rm["running_msg"] = "伺服器曾重啟，請重新鎖定盲換以繼續。"
+            elif rm.get("phase") == "running_g5":
+                rm["phase"] = "g5_blind_pick"
+                rm["running_msg"] = "伺服器曾重啟，請重新鎖定 G5 盲選。"
+            ROOMS[rid] = rm
+            loaded += 1
+        print(f"Restored {loaded} v4 room(s) from rooms_state.json", flush=True)
+    except Exception as e:
+        print(f"[v4 rooms state load error] {e}", flush=True)
+
+
 MAP_LIB = ladder.load_map_library("map_pool_100.json")
 MAP_BY_TYPE = defaultdict(list)
 for _m in MAP_LIB:
@@ -152,42 +240,121 @@ def draw_match_maps(weights: dict[str, float], count: int, rng: random.Random) -
     return drawn
 
 
-def run_bo11(blue_name: str, red_name: str, maps: list[dict], seed_start: int, first_to: int = 6):
+def record_game_with_board(cls_blue, cls_red, blue_name: str, red_name: str, seed: int, swap: bool, m_obj: dict | None) -> dict:
+    board = ladder.map_to_board(m_obj) if m_obj is not None else None
+    if swap:
+        cls_0, cls_1, name_0, name_1, side_0, side_1 = cls_red, cls_blue, red_name, blue_name, "Red", "Blue"
+    else:
+        cls_0, cls_1, name_0, name_1, side_0, side_1 = cls_blue, cls_red, blue_name, red_name, "Blue", "Red"
+
+    g = ga.Game(seed, swap=swap, board=board)
+    b0 = cls_0(0, seed * 1000 + 0)
+    b1 = cls_1(1, seed * 1000 + 1)
+    H, W = g.H, g.W
+    flat_terrain = [g.terrain[r][c] for r in range(H) for c in range(W)]
+    prev_owner = [g.owner[r][c] for r in range(H) for c in range(W)]
+    prev_army = [g.army[r][c] for r in range(H) for c in range(W)]
+    init_owner, init_army = list(prev_owner), list(prev_army)
+    sc0 = g.scores()
+    scores = [[sc0[0]["land"], sc0[0]["army"], sc0[1]["land"], sc0[1]["army"]]]
+    frames = []
+
+    def _safe_move(bot, obs):
+        try:
+            return bot.move(obs)
+        except Exception:
+            return None
+
+    def _fmt_mv(mv):
+        if not mv or not isinstance(mv, (list, tuple)) or len(mv) < 3:
+            return None
+        return [int(mv[0]), int(mv[1]), str(mv[2]), bool(mv[3]) if len(mv) > 3 else False]
+
+    while g.winner is None and g.step < ga.MAX_STEPS:
+        m0 = _safe_move(b0, g.observation(0))
+        m1 = _safe_move(b1, g.observation(1))
+        g.advance(m0, m1)
+        cur_owner = [g.owner[r][c] for r in range(H) for c in range(W)]
+        cur_army = [g.army[r][c] for r in range(H) for c in range(W)]
+        deltas = [[idx, cur_owner[idx], cur_army[idx]] for idx in range(H * W) if cur_owner[idx] != prev_owner[idx] or cur_army[idx] != prev_army[idx]]
+        prev_owner, prev_army = cur_owner, cur_army
+        frames.append([deltas, _fmt_mv(m0), _fmt_mv(m1)])
+        sc = g.scores()
+        scores.append([sc[0]["land"], sc[0]["army"], sc[1]["land"], sc[1]["army"]])
+
+    winner_side = side_0 if g.winner == 0 else (side_1 if g.winner == 1 else "Draw")
+    return {
+        "title": f"{name_0} vs {name_1}", "name0": name_0, "name1": name_1,
+        "side0": side_0, "side1": side_1, "seed": seed, "swap": swap,
+        "map_id": m_obj["id"] if m_obj else "random",
+        "map_type": m_obj["type"] if m_obj else "random",
+        "H": H, "W": W, "terrain": flat_terrain,
+        "init_owner": init_owner, "init_army": init_army,
+        "frames": frames, "scores": scores, "steps": g.step,
+        "winner": g.winner, "winner_side": winner_side, "reason": g.reason,
+    }
+
+
+def _save_replay_file(rid: str, key: str, rec: dict) -> None:
+    try:
+        os.makedirs(REPLAYS_DIR, exist_ok=True)
+        path = os.path.join(REPLAYS_DIR, f"{rid}_{key.replace(':','_')}.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(rec, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def run_bo11(blue_name: str, red_name: str, maps: list[dict], seed_start: int, first_to: int = 6, match_idx: int = 1, rid: str = ""):
     cls_b, _ = ga.load_bot_class(V4_BOTS[blue_name]["path"])
     cls_r, _ = ga.load_bot_class(V4_BOTS[red_name]["path"])
     wb = wr = 0
     games = []
+    replays = {}
     for gi, m in enumerate(maps):
         if wb >= first_to or wr >= first_to:
             break
         swap = v4_arena.BO11_SWAP[gi % len(v4_arena.BO11_SWAP)]
-        r = ga.run_game(cls_b, cls_r, seed_start + gi, swap=swap, enforce_time=True, board=ladder.map_to_board(m))
-        wia = r["winner_is_a"]
-        if wia is True:
+        rec = record_game_with_board(cls_b, cls_r, blue_name, red_name, seed_start + gi, swap=swap, m_obj=m)
+        wside = rec["winner_side"]
+        if wside == "Blue":
             wb += 1
-            wside = "Blue"
-        elif wia is False:
+        elif wside == "Red":
             wr += 1
-            wside = "Red"
-        else:
-            wside = "Draw"
+        rkey = f"{match_idx}:{gi + 1}"
+        replays[rkey] = rec
+        if rid:
+            _save_replay_file(rid, rkey, rec)
         games.append({
             "g": gi + 1, "map_id": m["id"], "map_type": m["type"],
-            "winner": wside, "steps": r["steps"], "score": f"{wb}-{wr}",
+            "winner": wside, "steps": rec["steps"], "score": f"{wb}-{wr}",
+            "reason": rec["reason"], "replay_key": rkey,
         })
     winner = "Blue" if wb > wr else ("Red" if wr > wb else "Draw")
-    return winner, wb, wr, games
+    return winner, wb, wr, games, replays
 
 
-def new_room(host_nick: str = "Host", seed: int | None = None) -> dict:
+def new_room(host_nick: str = "Host", seed: int | None = None, host_plays: bool = True, enable_v41: bool = False) -> dict:
     rid = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+    host_tok = secrets.token_hex(8)
+    p1_tok = host_tok if host_plays else secrets.token_hex(8)
+    p2_tok = secrets.token_hex(8)
     return {
         "room_id": rid,
         "seed": seed if seed is not None else random.randint(100000, 999999),
         "phase": "lobby",
         "created_at": time.time(),
-        "tokens": {"p1": secrets.token_hex(8), "p2": None},
-        "nicks": {"p1": host_nick, "p2": None},
+        "enable_v41": bool(enable_v41),
+        "disrupt_log": [],
+        "host_plays": bool(host_plays),
+        "host_token": host_tok,
+        "host_nick": host_nick,
+        "tokens": {"p1": p1_tok, "p2": p2_tok},
+        "nicks": {"p1": host_nick if host_plays else "", "p2": ""},
+        "p1_claimed": bool(host_plays),
+        "p2_claimed": False,
+        "spectators": 0,
+        "spectator_nicks": [],
         "sides": {"p1": None, "p2": None},
         "coin_winner": None,
         "bp_idx": 0,
@@ -204,34 +371,43 @@ def new_room(host_nick: str = "Host", seed: int | None = None) -> dict:
         "g5_first_to": 6,  # BO11 default
         "matches": [],
         "g5_match": None,
+        "replays": {},
         "pts": {"Blue": 0, "Red": 0},
         "winner": None,
+        "revealed": False,
         "running_msg": "",
     }
 
 
+def _role_and_host(rm: dict, tok: str | None) -> tuple[str, bool]:
+    t = tok or ""
+    is_host = bool(t) and t == rm.get("host_token")
+    if t and rm["tokens"].get("p1") == t:
+        return (rm["sides"]["p1"] or "p1"), is_host
+    if t and rm["tokens"].get("p2") == t:
+        return (rm["sides"]["p2"] or "p2"), is_host
+    return ("host" if is_host else "spectator"), is_host
+
+
 def role_for_token(rm: dict, tok: str | None) -> str:
-    if not tok:
-        return "spectator"
-    for p in ("p1", "p2"):
-        if rm["tokens"].get(p) == tok:
-            return rm["sides"][p] or p
-    return "spectator"
+    return _role_and_host(rm, tok)[0]
 
 
 def current_bp_turn(rm: dict):
+    steps = _steps_for_room(rm)
     idx = rm["bp_idx"]
-    if idx >= len(BP_STEPS):
+    if idx >= len(steps):
         return None
-    stage, side, kind = BP_STEPS[idx]
+    stage, side, kind = steps[idx]
     return {"idx": idx, "stage": stage, "side": side, "kind": kind}
 
 
 def serialize_room(rm: dict, tok: str | None) -> dict:
-    role = role_for_token(rm, tok)
+    role, is_host = _role_and_host(rm, tok)
     phase = rm["phase"]
     is_blue = role == "Blue"
     is_red = role == "Red"
+    can_see_results = (phase == "finished") or (phase == "watching" and is_host) or (phase == "g5_blind_pick")
 
     # Hide unrevealed swap/lock/g5 secrets!
     so = rm["swap_open"]
@@ -249,7 +425,7 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
         "Red": sl["Red"] if (sl["Blue_locked"] and sl["Red_locked"]) or is_red else None,
     }
     sb = rm["swap_blind"]
-    reveal_final = phase in ("running", "g5_blind_pick", "running_g5", "finished")
+    reveal_final = phase in ("running", "g5_blind_pick", "running_g5", "watching", "finished")
     sb_pub = {
         "Blue_locked": sb["Blue_locked"],
         "Red_locked": sb["Red_locked"],
@@ -257,19 +433,38 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
         "Red": sb["Red"] if reveal_final or is_red else None,
     }
     gp = rm["g5_pick"]
+    reveal_g5 = can_see_results and phase in ("watching", "finished")
     gp_pub = {
         "Blue_locked": gp["Blue_locked"],
         "Red_locked": gp["Red_locked"],
-        "Blue": gp["Blue"] if phase in ("running_g5", "finished") or is_blue else None,
-        "Red": gp["Red"] if phase in ("running_g5", "finished") or is_red else None,
+        "Blue": gp["Blue"] if reveal_g5 or is_blue else None,
+        "Red": gp["Red"] if reveal_g5 or is_red else None,
     }
 
+    pub_pts = rm["pts"] if can_see_results else {"Blue": 0, "Red": 0}
+    pub_matches = rm["matches"] if can_see_results else []
+    pub_g5 = rm["g5_match"] if (can_see_results and phase in ("watching", "finished")) else None
+    pub_winner = rm["winner"] if (can_see_results and phase in ("watching", "finished")) else None
+    pub_msg = rm["running_msg"]
+    if phase == "watching" and not is_host:
+        pub_msg = "🔒 比賽已計算完畢，等待房主按「揭曉總結」通知所有人（防劇透中）…"
+
     return {
-        "version": "v4",
+        "version": "v4.1" if rm.get("enable_v41") else "v4",
+        "enable_v41": bool(rm.get("enable_v41", False)),
+        "disrupt_log": rm.get("disrupt_log", []),
         "room_id": rm["room_id"],
         "seed": rm["seed"],
         "phase": phase,
         "role": role,
+        "is_host": is_host,
+        "host_plays": rm.get("host_plays", True),
+        "host_nick": rm.get("host_nick", "Host"),
+        "p1_claimed": rm.get("p1_claimed", True),
+        "p2_claimed": rm.get("p2_claimed", False),
+        "spectators": rm.get("spectators", 0),
+        "spectator_nicks": rm.get("spectator_nicks", []),
+        "revealed": bool(rm.get("revealed", False)),
         "nicks": rm["nicks"],
         "sides": rm["sides"],
         "coin_winner": rm["coin_winner"],
@@ -277,9 +472,9 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
             (rm["coin_winner"] == "p1" and tok == rm["tokens"]["p1"]) or
             (rm["coin_winner"] == "p2" and tok == rm["tokens"]["p2"])
         ),
-        "turn": current_bp_turn(rm) if phase in ("map_bp_1", "draft_1", "map_bp_2", "draft_2") else None,
+        "turn": current_bp_turn(rm) if phase in ("map_bp_1", "draft_1", "map_bp_2", "map_disrupt", "draft_2") else None,
         "bp_idx": rm["bp_idx"],
-        "bp_total": len(BP_STEPS),
+        "bp_total": len(_steps_for_room(rm)),
         "map_slots": rm["map_slots"],
         "weights_revealed": rm["weights_revealed"],
         "draft": rm["draft"],
@@ -287,11 +482,11 @@ def serialize_room(rm: dict, tok: str | None) -> dict:
         "swap_lock": sl_pub,
         "swap_blind": sb_pub,
         "g5_pick": gp_pub,
-        "pts": rm["pts"],
-        "matches": rm["matches"],
-        "g5_match": rm["g5_match"],
-        "winner": rm["winner"],
-        "running_msg": rm["running_msg"],
+        "pts": pub_pts,
+        "matches": pub_matches,
+        "g5_match": pub_g5,
+        "winner": pub_winner,
+        "running_msg": pub_msg,
     }
 
 
@@ -316,7 +511,7 @@ def _run_m1_to_m4_worker(rid: str):
         w_dict = slots[str(mi)]["weights"]
         drawn = draw_match_maps(w_dict, 20, rng)
         bn, rn = blue_order[mi - 1], red_order[mi - 1]
-        mw, wb, wr, games = run_bo11(bn, rn, drawn, seed + mi * 100, first_to=6)
+        mw, wb, wr, games, rps = run_bo11(bn, rn, drawn, seed + mi * 100, first_to=6, match_idx=mi, rid=rid)
         if mw in ("Blue", "Red"):
             pts[mw] += 1
         matches.append({
@@ -328,6 +523,7 @@ def _run_m1_to_m4_worker(rid: str):
             if rid in ROOMS:
                 ROOMS[rid]["pts"] = dict(pts)
                 ROOMS[rid]["matches"] = list(matches)
+                ROOMS[rid].setdefault("replays", {}).update(rps)
 
     with ROOMS_LOCK:
         rm = ROOMS.get(rid)
@@ -337,15 +533,18 @@ def _run_m1_to_m4_worker(rid: str):
         rm["matches"] = matches
         if pts["Blue"] >= 3:
             rm["winner"] = "Blue"
-            rm["phase"] = "finished"
-            rm["running_msg"] = "藍方先奪 3 分獲勝！"
+            rm["phase"] = "watching"
+            rm["revealed"] = False
+            rm["running_msg"] = "藍方先奪 3 分獲勝！（等待房主按「揭曉總結」）"
         elif pts["Red"] >= 3:
             rm["winner"] = "Red"
-            rm["phase"] = "finished"
-            rm["running_msg"] = "紅方先奪 3 分獲勝！"
+            rm["phase"] = "watching"
+            rm["revealed"] = False
+            rm["running_msg"] = "紅方先奪 3 分獲勝！（等待房主按「揭曉總結」）"
         else:
             rm["phase"] = "g5_blind_pick"
             rm["running_msg"] = "🔥 2:2 戰平！進入 G5 真・盲選（可鏡像＋全盲抽 20 張圖）！"
+        _save_rooms_state()
 
 
 def _run_g5_worker(rid: str):
@@ -363,7 +562,7 @@ def _run_g5_worker(rid: str):
     rng = random.Random(seed + 9999)
     uniform_w = {t: 20.0 for t in MAP_TYPES}
     drawn = draw_match_maps(uniform_w, 20, rng)
-    mw, wb, wr, games = run_bo11(bn, rn, drawn, seed + 5000, first_to=ft)
+    mw, wb, wr, games, rps = run_bo11(bn, rn, drawn, seed + 5000, first_to=ft, match_idx=5, rid=rid)
 
     with ROOMS_LOCK:
         rm = ROOMS.get(rid)
@@ -371,13 +570,16 @@ def _run_g5_worker(rid: str):
             return
         if mw in ("Blue", "Red"):
             rm["pts"][mw] += 1
+        rm.setdefault("replays", {}).update(rps)
         rm["g5_match"] = {
             "index": 5, "blue": bn, "red": rn, "winner": mw,
             "blue_wins": wb, "red": wr, "games": games, "mirror": (bn == rn),
         }
         rm["winner"] = mw
-        rm["phase"] = "finished"
-        rm["running_msg"] = f"🏆 G5 決戰結束！{mw} 奪冠！"
+        rm["phase"] = "watching"
+        rm["revealed"] = False
+        rm["running_msg"] = f"🏆 G5 決戰結束！{mw} 奪冠！（等待房主按「揭曉總結」）"
+        _save_rooms_state()
 
 
 def build_init_payload() -> dict:
@@ -401,13 +603,16 @@ def build_init_payload() -> dict:
 def _advance_bp_phase(rm: dict):
     t = current_bp_turn(rm)
     if t is None:
-        # draft_2 finished -> reveal ALL remaining 20% weights NOW, then enter swap_open!
+        # draft_2 finished -> ensure any empty slots filled, reveal ALL remaining 20% weights NOW, then enter swap_open!
+        _fill_missing_map_slots(rm)
         for i in range(1, 5):
             slot = rm["map_slots"][str(i)]
             slot["weights"] = compute_final_weights(slot)
         rm["weights_revealed"] = True
         rm["phase"] = "swap_open"
     else:
+        if t["stage"] == "draft_2" and rm.get("enable_v41"):
+            _fill_missing_map_slots(rm)
         rm["phase"] = t["stage"]
 
 
@@ -464,6 +669,119 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(build_init_payload())
             return
 
+        if path == "/api/room/replay":
+            rid = (qs.get("room_id") or [""])[0].upper()
+            tok = (qs.get("token") or [""])[0]
+            key = (qs.get("key") or [""])[0]
+            if not key:
+                m_i = (qs.get("match") or [""])[0]
+                g_i = (qs.get("game") or [""])[0]
+                if m_i and g_i:
+                    key = f"{m_i}:{g_i}"
+            with ROOMS_LOCK:
+                rm = ROOMS.get(rid)
+                if not rm:
+                    self._send_json({"error": "room not found"}, 404)
+                    return
+                _, is_host = _role_and_host(rm, tok)
+                phase = rm["phase"]
+                # Anti-spoiler: during watching, only host can view replays!
+                if phase == "watching" and not is_host:
+                    self._send_json({"error": "waiting for host to reveal results"}, 403)
+                    return
+                if phase not in ("watching", "finished", "g5_blind_pick", "running", "running_g5"):
+                    self._send_json({"error": "replays not ready"}, 409)
+                    return
+                if key:
+                    rec = (rm.get("replays") or {}).get(key)
+                    if not rec:
+                        fpath = os.path.join(REPLAYS_DIR, f"{rid}_{key.replace(':','_')}.json")
+                        if os.path.isfile(fpath):
+                            with open(fpath, "r", encoding="utf-8") as f:
+                                rec = json.load(f)
+                    if not rec:
+                        self._send_json({"error": f"replay {key} not found"}, 404)
+                        return
+                    self._send_json(rec)
+                    return
+                # No key -> return full v3.1-compatible series object with embedded game replays!
+                out_matches = []
+                all_m = list(rm.get("matches") or [])
+                if rm.get("g5_match"):
+                    all_m.append(rm["g5_match"])
+                for m in all_m:
+                    m_games = []
+                    for g in m.get("games", []):
+                        rk = g.get("replay_key") or f"{m['index']}:{g['g']}"
+                        rec = (rm.get("replays") or {}).get(rk)
+                        if not rec:
+                            fpath = os.path.join(REPLAYS_DIR, f"{rid}_{rk.replace(':','_')}.json")
+                            if os.path.isfile(fpath):
+                                try:
+                                    with open(fpath, "r", encoding="utf-8") as f:
+                                        rec = json.load(f)
+                                except Exception:
+                                    rec = None
+                        if rec:
+                            m_games.append(rec)
+                    out_matches.append({
+                        "index": m["index"],
+                        "blue": m["blue"],
+                        "red": m["red"],
+                        "winner": m["winner"],
+                        "blue_wins": m["blue_wins"],
+                        "red_wins": m["red_wins"],
+                        "mirror": bool(m.get("mirror", False)),
+                        "weights": m.get("weights"),
+                        "games": m_games,
+                    })
+                self._send_json({
+                    "room_id": rid,
+                    "pts": rm["pts"],
+                    "winner": rm["winner"],
+                    "matches": out_matches,
+                    "blue_order": rm["swap_blind"]["Blue"],
+                    "red_order": rm["swap_blind"]["Red"],
+                })
+            return
+
+        if path == "/api/history":
+            items = []
+            if os.path.isdir(REPLAYS_DIR):
+                for fn in sorted(os.listdir(REPLAYS_DIR), reverse=True):
+                    if not fn.endswith("_series.json"):
+                        continue
+                    fp = os.path.join(REPLAYS_DIR, fn)
+                    try:
+                        with open(fp, "r", encoding="utf-8") as f:
+                            d = json.load(f)
+                        items.append({
+                            "id": fn,
+                            "room_id": d.get("room_id", ""),
+                            "blue_nick": d.get("blue_nick", "Blue"),
+                            "red_nick": d.get("red_nick", "Red"),
+                            "pts": d.get("pts", {"Blue": 0, "Red": 0}),
+                            "winner": d.get("winner", ""),
+                            "ts": os.path.getmtime(fp),
+                        })
+                    except Exception:
+                        pass
+            self._send_json({"items": items[:40]})
+            return
+
+        if path == "/api/history/replay":
+            fid = (qs.get("id") or [""])[0].strip()
+            if not fid or "/" in fid or "\\" in fid or ".." in fid or not fid.endswith(".json"):
+                self._send_json({"error": "invalid id"}, 400)
+                return
+            fp = os.path.join(REPLAYS_DIR, fid)
+            if not os.path.isfile(fp):
+                self._send_json({"error": "not found"}, 404)
+                return
+            with open(fp, "r", encoding="utf-8") as f:
+                self._send_json(json.load(f))
+            return
+
         if path == "/api/room/state":
             rid = (qs.get("room_id") or [""])[0].upper()
             tok = (qs.get("token") or [""])[0]
@@ -487,29 +805,81 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/room/create":
             nick = str(body.get("nick") or "Host")[:24]
-            rm = new_room(nick, body.get("seed"))
+            host_plays = bool(body.get("host_plays", True))
+            enable_v41 = bool(body.get("enable_v41", False))
+            raw_seed = body.get("seed")
+            seed = int(raw_seed) if (raw_seed not in (None, "")) else None
+            rm = new_room(nick, seed, host_plays=host_plays, enable_v41=enable_v41)
             with ROOMS_LOCK:
                 ROOMS[rm["room_id"]] = rm
-            self._send_json({"room_id": rm["room_id"], "token": rm["tokens"]["p1"], "state": serialize_room(rm, rm["tokens"]["p1"])})
+                _save_rooms_state()
+            self._send_json({
+                "room_id": rm["room_id"],
+                "token": rm["host_token"],
+                "host_token": rm["host_token"],
+                "p1_token": rm["tokens"]["p1"],
+                "p2_token": rm["tokens"]["p2"],
+                "host_plays": host_plays,
+                "enable_v41": enable_v41,
+                "seed": rm["seed"],
+                "state": serialize_room(rm, rm["host_token"]),
+            })
             return
 
-        rid = str(body.get("room_id") or "").upper()
-        tok = str(body.get("token") or "")
+        rid = str(body.get("room_id") or "").upper().strip()
+        tok = str(body.get("token") or "").strip()
 
         if path == "/api/room/join":
-            nick = str(body.get("nick") or "Challenger")[:24]
+            nick = str(body.get("nick") or "Challenger").strip()[:24] or "Challenger"
+            want = str(body.get("role") or "player").strip()
             with ROOMS_LOCK:
                 rm = ROOMS.get(rid)
                 if not rm:
                     self._send_json({"error": "room not found"}, 404)
                     return
-                if not rm["tokens"]["p2"]:
-                    rm["tokens"]["p2"] = secrets.token_hex(8)
-                    rm["nicks"]["p2"] = nick
-                    p2tok = rm["tokens"]["p2"]
-                    self._send_json({"room_id": rid, "token": p2tok, "role": "p2", "state": serialize_room(rm, p2tok)})
-                    return
-                self._send_json({"room_id": rid, "token": "", "role": "spectator", "state": serialize_room(rm, "")})
+                # 1) Token-bound seat claim (prevents P1/P2 from stealing each other!)
+                if tok:
+                    if tok == rm["tokens"]["p1"]:
+                        rm["p1_claimed"] = True
+                        rm["nicks"]["p1"] = nick
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p1"] or "p1", "token": tok, "state": serialize_room(rm, tok)})
+                        return
+                    if tok == rm["tokens"]["p2"]:
+                        rm["p2_claimed"] = True
+                        rm["nicks"]["p2"] = nick
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p2"] or "p2", "token": tok, "state": serialize_room(rm, tok)})
+                        return
+                    if tok == rm["host_token"]:
+                        self._send_json({"room_id": rid, "role": "host", "token": tok, "state": serialize_room(rm, tok)})
+                        return
+                # 2) Player seat claim (idempotent by nick)
+                if want in ("player", "Blue", "Red"):
+                    if rm.get("p1_claimed") and rm["nicks"]["p1"] == nick:
+                        t1 = rm["tokens"]["p1"]
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p1"] or "p1", "token": t1, "state": serialize_room(rm, t1)})
+                        return
+                    if rm.get("p2_claimed") and rm["nicks"]["p2"] == nick:
+                        t2 = rm["tokens"]["p2"]
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p2"] or "p2", "token": t2, "state": serialize_room(rm, t2)})
+                        return
+                    if not rm.get("p1_claimed"):
+                        rm["p1_claimed"] = True
+                        rm["nicks"]["p1"] = nick
+                        t1 = rm["tokens"]["p1"]
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p1"] or "p1", "token": t1, "state": serialize_room(rm, t1)})
+                        return
+                    if not rm.get("p2_claimed"):
+                        rm["p2_claimed"] = True
+                        rm["nicks"]["p2"] = nick
+                        t2 = rm["tokens"]["p2"]
+                        self._send_json({"room_id": rid, "role": rm["sides"]["p2"] or "p2", "token": t2, "state": serialize_room(rm, t2)})
+                        return
+                # 3) Deduplicated spectator join
+                sn = rm.setdefault("spectator_nicks", [])
+                if nick not in sn:
+                    sn.append(nick)
+                    rm["spectators"] = len(sn)
+                self._send_json({"room_id": rid, "role": "spectator", "token": "", "state": serialize_room(rm, "")})
             return
 
         with ROOMS_LOCK:
@@ -517,14 +887,14 @@ class Handler(BaseHTTPRequestHandler):
             if not rm:
                 self._send_json({"error": "room not found"}, 404)
                 return
-            role = role_for_token(rm, tok)
+            role, is_host = _role_and_host(rm, tok)
 
             if path == "/api/room/start":
-                if tok != rm["tokens"]["p1"]:
+                if not is_host:
                     self._send_json({"error": "only host can start"}, 403)
                     return
-                if not rm["tokens"]["p2"]:
-                    self._send_json({"error": "need player 2"}, 400)
+                if not (rm.get("p1_claimed") and rm.get("p2_claimed")):
+                    self._send_json({"error": "need both player 1 and player 2"}, 400)
                     return
                 rng = random.Random(rm["seed"])
                 rm["coin_winner"] = rng.choice(["p1", "p2"])
@@ -575,6 +945,51 @@ class Handler(BaseHTTPRequestHandler):
                 rm["map_slots"][match_num][slot_key] = map_type
                 rm["bp_idx"] += 1
                 _advance_bp_phase(rm)
+                self._send_json(serialize_room(rm, tok))
+                return
+
+            if path == "/api/room/map_disrupt":
+                t = current_bp_turn(rm)
+                if not t or t["stage"] != "map_disrupt":
+                    self._send_json({"error": "not map_disrupt phase"}, 400)
+                    return
+                if role != t["side"]:
+                    self._send_json({"error": f"waiting for {t['side']}"}, 403)
+                    return
+                action = str(body.get("action") or "skip")
+                dlog = rm.setdefault("disrupt_log", [])
+                if action == "skip":
+                    dlog.append({"side": role, "action": "skip", "msg": f"{role} 放棄地形干擾"})
+                elif action == "reroll":
+                    mnum = str(body.get("match_num") or "")
+                    slot_key = str(body.get("slot") or "primary")
+                    if mnum not in rm["map_slots"] or slot_key not in ("primary", "secondary"):
+                        self._send_json({"error": "invalid match_num or slot"}, 400)
+                        return
+                    sl = rm["map_slots"][mnum]
+                    if sl[slot_key] is None:
+                        self._send_json({"error": f"M{mnum} {slot_key} is empty"}, 400)
+                        return
+                    other_key = "secondary" if slot_key == "primary" else "primary"
+                    old_t = sl[slot_key]
+                    pool = [x for x in MAP_TYPES if x not in (old_t, sl[other_key])]
+                    rng = random.Random(rm["seed"] + rm["bp_idx"] * 131)
+                    sl[slot_key] = rng.choice(pool)
+                    dlog.append({"side": role, "action": "reroll", "match_num": int(mnum), "slot": slot_key, "from": old_t, "to": sl[slot_key], "msg": f"{role} 重抽 M{mnum} {slot_key}: {old_t} -> {sl[slot_key]}"})
+                elif action == "swap":
+                    ma = str(body.get("match_a") or "")
+                    mb = str(body.get("match_b") or "")
+                    if ma not in rm["map_slots"] or mb not in rm["map_slots"] or ma == mb:
+                        self._send_json({"error": "invalid match_a / match_b"}, 400)
+                        return
+                    rm["map_slots"][ma], rm["map_slots"][mb] = rm["map_slots"][mb], rm["map_slots"][ma]
+                    dlog.append({"side": role, "action": "swap", "match_a": int(ma), "match_b": int(mb), "msg": f"{role} 對調 M{ma} ↔ M{mb} 地形設定"})
+                else:
+                    self._send_json({"error": "invalid action (skip|reroll|swap)"}, 400)
+                    return
+                rm["bp_idx"] += 1
+                _advance_bp_phase(rm)
+                _save_rooms_state()
                 self._send_json(serialize_room(rm, tok))
                 return
 
@@ -675,16 +1090,42 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(serialize_room(rm, tok))
                 return
 
+            if path == "/api/room/reveal":
+                if not is_host:
+                    self._send_json({"error": "only host can reveal"}, 403)
+                    return
+                if rm["phase"] != "watching":
+                    self._send_json({"error": "not watching phase"}, 400)
+                    return
+                rm["revealed"] = True
+                rm["phase"] = "finished"
+                if rm["winner"]:
+                    rm["running_msg"] = f"🏆 房主已揭曉總結！{rm['winner']} 獲勝（{rm['pts']['Blue']} - {rm['pts']['Red']}）！"
+                _save_rooms_state()
+                self._send_json(serialize_room(rm, tok))
+                return
+
             if path == "/api/room/rematch":
-                if tok != rm["tokens"]["p1"]:
+                if not is_host:
                     self._send_json({"error": "only host"}, 403)
                     return
-                old_p2, old_n2 = rm["tokens"]["p2"], rm["nicks"]["p2"]
-                nr = new_room(rm["nicks"]["p1"])
+                old_host_plays = rm.get("host_plays", True)
+                old_v41 = bool(rm.get("enable_v41", False))
+                old_p1_tok, old_p2_tok = rm["tokens"]["p1"], rm["tokens"]["p2"]
+                old_n1, old_n2 = rm["nicks"]["p1"], rm["nicks"]["p2"]
+                old_c1, old_c2 = rm.get("p1_claimed", True), rm.get("p2_claimed", False)
+                old_sn = list(rm.get("spectator_nicks", []))
+                nr = new_room(rm.get("host_nick", "Host"), host_plays=old_host_plays, enable_v41=old_v41)
                 nr["room_id"] = rid
-                nr["tokens"]["p1"] = tok
-                nr["tokens"]["p2"] = old_p2
+                nr["host_token"] = rm["host_token"]
+                nr["tokens"]["p1"] = old_p1_tok
+                nr["tokens"]["p2"] = old_p2_tok
+                nr["nicks"]["p1"] = old_n1
                 nr["nicks"]["p2"] = old_n2
+                nr["p1_claimed"] = old_c1
+                nr["p2_claimed"] = old_c2
+                nr["spectator_nicks"] = old_sn
+                nr["spectators"] = len(old_sn)
                 ROOMS[rid] = nr
                 self._send_json(serialize_room(nr, tok))
                 return
@@ -697,6 +1138,7 @@ def main():
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=3196)
     args = ap.parse_args()
+    _load_rooms_state()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"BP Draft Cup v4 Server listening on http://{args.host}:{args.port} (16 champions, NO budget, G5 Blind Pick)", flush=True)
     srv.serve_forever()

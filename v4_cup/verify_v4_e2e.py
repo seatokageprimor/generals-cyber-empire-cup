@@ -204,7 +204,7 @@ def check_http_e2e():
         assert st1["phase"] == "map_disrupt" and st1["map_disrupt"]["Red_locked"] is True and st1["map_disrupt"]["Blue_locked"] is False
         _, bview = req(BASE, f"/api/room/state?room_id={rid}&token={btok}")
         assert bview["map_disrupt"]["Red"] is None, "Opponent map_disrupt must be hidden until both lock!"
-        _, st = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": btok, "action": "swap", "match_a": 1, "match_b": 3})
+        _, st = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": btok, "action": "swap_ps", "match_num": 1})
         assert st["phase"] == "draft_2" and len(st["disrupt_log"]) == 2
         for i in range(1, 5):
             sl = st["map_slots"][str(i)]

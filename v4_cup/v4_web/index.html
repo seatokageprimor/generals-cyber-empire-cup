@@ -587,14 +587,12 @@
       </div>
       <div id="v4DisruptBar" class="confirm-bar hidden" style="border-color:var(--accent);background:rgba(124,92,255,.12);">
         <strong>⚡ v4.1 地形干擾（每隊 1 次）：</strong>
-        <select id="disruptAction">
+        <select id="disruptAction" onchange="document.getElementById('disruptSlot')?.classList.toggle('hidden', this.value!=='reroll');">
+          <option value="swap_ps">🔀 同局主次互換</option>
           <option value="reroll">🎲 重抽單格</option>
-          <option value="swap">🔀 兩局對調</option>
-          <option value="skip">⏭ 放棄干擾</option>
         </select>
         <select id="disruptM1"><option value="1">M1</option><option value="2">M2</option><option value="3">M3</option><option value="4">M4</option></select>
-        <select id="disruptSlot"><option value="primary">主 50%</option><option value="secondary">次 30%</option></select>
-        <select id="disruptM2"><option value="2">↔ M2</option><option value="1">↔ M1</option><option value="3">↔ M3</option><option value="4">↔ M4</option></select>
+        <select id="disruptSlot" class="hidden"><option value="primary">主 50%</option><option value="secondary">次 30%</option></select>
         <button class="primary" onclick="v4SubmitDisrupt()">確認執行干擾</button>
       </div>
       <div class="map-grid" id="mapGrid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;"></div>
@@ -3292,12 +3290,13 @@ async function v4ConfirmMap() {
 async function v4SubmitDisrupt() {
   const act = document.getElementById('disruptAction').value;
   const m1 = parseInt(document.getElementById('disruptM1').value, 10);
-  const m2 = parseInt(document.getElementById('disruptM2').value, 10);
   const slot = document.getElementById('disruptSlot').value;
-  const msg = act === 'skip' ? '確定放棄地形干擾？' : (act === 'reroll' ? `確定重抽 M${m1} ${slot==='primary'?'主圖':'次圖'}？` : `確定對調 M${m1} ↔ M${m2} 整組地形？`);
+  const msg = act === 'swap_ps'
+    ? `確定互換 M${m1} 的主圖 ↔ 次圖嗎？`
+    : `確定重抽 M${m1} ${slot==='primary'?'主圖':'次圖'}？`;
   if (!confirm(msg)) return;
   const side = v4ActiveRole(V4_STATE);
-  await v4Api('/api/room/map_disrupt', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), action: act, match_num: m1, slot, match_a: m1, match_b: m2 });
+  await v4Api('/api/room/map_disrupt', 'POST', { room_id: ROOM.room_id, token: v4ActiveToken(side), action: act, match_num: m1, slot });
   playSfx('lock');
   await pollRoom();
 }
@@ -3454,6 +3453,22 @@ function v4SlotWLabel(i) {
 function v4RenderOrders() {
   const s = V4_STATE; if (!s) return;
   v4EnsureOrder(s);
+  const bpStrip = document.getElementById('publicBpStrip');
+  if (bpStrip && s.draft) {
+    const fmtBpSide = (side, color, label) => {
+      const dr = s.draft[side] || { bans: [], picks: [] };
+      const picksHtml = (dr.picks || []).map((n, idx) => {
+        const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:#0f172a;border:1px solid ${color};font-size:.76rem;"><img src="${b.avatar}" style="width:18px;height:18px;border-radius:4px;object-fit:cover;object-position:center 18%;"><b>#${idx+1} ${b.title}</b></span>`;
+      }).join(' ');
+      const bansHtml = (dr.bans || []).map(n => `<span style="color:var(--muted);font-size:.72rem;text-decoration:line-through;">${v4BotTitle(n)}</span>`).join('、');
+      return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"><strong style="color:${color};font-size:.78rem;">${label}</strong>${picksHtml || '<span style="color:var(--muted);font-size:.74rem;">無</span>'}${bansHtml ? `<span style="color:var(--muted);font-size:.72rem;margin-left:4px;">BAN：${bansHtml}</span>` : ''}</div>`;
+    };
+    bpStrip.innerHTML = `<div style="display:flex;flex-direction:column;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,.75);border:1px solid var(--border);margin-bottom:10px;">
+      ${fmtBpSide('Blue', '#60a5fa', '🔵 藍方公開 BP：')}
+      ${fmtBpSide('Red', '#f87171', '🔴 紅方公開 BP：')}
+    </div>`;
+  }
   const titleMap = {
     swap_open: '【第 1 換・明換】最多互換 1 次，鎖定後同時攤牌',
     swap_lock: '【互鎖一格】點擊對手 M1~M4 鎖死（明換動過可撤回）',
@@ -3544,15 +3559,15 @@ function v4RenderOrders() {
             ${sel?'<span style="color:var(--gold);font-size:.76rem;font-weight:700;">🔒 選中鎖定</span>':''}
           </div>`;
         }).join('') + g5Extra;
-      } else if (ROOM && ROOM.is_solo && s.phase === 'swap_open') {
+      } else if (s.phase === 'swap_open' && s.draft && s.draft[side] && (s.draft[side].picks || []).length) {
         const picks = s.draft[side].picks || [];
         box.innerHTML = picks.map((n, i) => {
           const b = V4_BOT_BY_NAME[n] || { title: n, avatar: '' };
-          return `<div class="order-item" style="display:flex;align-items:center;gap:10px;opacity:.65;">
+          return `<div class="order-item" style="display:flex;align-items:center;gap:10px;user-select:none;">
             <strong style="color:var(--gold);width:26px;">M${i+1}</strong>
             <img src="${b.avatar}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;object-position:center 18%;">
             <div style="flex:1;min-width:0;"><b>${b.title}</b> <span style="font-size:.72rem;color:var(--muted);">(${n})</span><div style="font-size:.7rem;color:var(--muted);">${v4SlotWLabel(i)}</div></div>
-            <span style="font-size:.72rem;color:var(--muted);">輪替操盤</span>
+            <span style="font-size:.72rem;color:var(--muted);">${(ROOM&&ROOM.is_solo)?'輪替操盤':'公開初始陣容'}</span>
           </div>`;
         }).join('') + g5Extra;
       } else {

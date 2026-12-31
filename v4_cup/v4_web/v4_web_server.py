@@ -1034,6 +1034,16 @@ class Handler(BaseHTTPRequestHandler):
                         self._send_json({"error": f"M{mnum} {slot_key} is empty"}, 400)
                         return
                     entry = {"action": "reroll", "match_num": mnum, "slot": slot_key}
+                elif action == "swap_ps":
+                    mnum = str(body.get("match_num") or "")
+                    if mnum not in rm["map_slots"]:
+                        self._send_json({"error": "invalid match_num"}, 400)
+                        return
+                    sl = rm["map_slots"][mnum]
+                    if sl["primary"] is None or sl["secondary"] is None:
+                        self._send_json({"error": f"M{mnum} needs both primary and secondary to swap"}, 400)
+                        return
+                    entry = {"action": "swap_ps", "match_num": mnum}
                 elif action == "swap":
                     ma = str(body.get("match_a") or "")
                     mb = str(body.get("match_b") or "")
@@ -1066,6 +1076,14 @@ class Handler(BaseHTTPRequestHandler):
                                 rng = random.Random(rm["seed"] + (rm["bp_idx"] + idx_s + 1) * 131)
                                 sl[slot_key] = rng.choice(pool)
                                 dlog.append({"side": sname, "action": "reroll", "match_num": int(mnum), "slot": slot_key, "from": old_t, "to": sl[slot_key], "msg": f"{sname} 重抽 M{mnum} {slot_key}: {old_t} -> {sl[slot_key]}"})
+                        elif act == "swap_ps":
+                            mnum = e["match_num"]
+                            sl = rm["map_slots"][mnum]
+                            if sl["primary"] is None or sl["secondary"] is None:
+                                dlog.append({"side": sname, "action": "skip", "msg": f"{sname} M{mnum} 主次互換失敗（存在空槽）"})
+                            else:
+                                sl["primary"], sl["secondary"] = sl["secondary"], sl["primary"]
+                                dlog.append({"side": sname, "action": "swap_ps", "match_num": int(mnum), "msg": f"{sname} 互換 M{mnum} 主圖 ↔ 次圖"})
                         elif act == "swap":
                             ma, mb = e["match_a"], e["match_b"]
                             rm["map_slots"][ma], rm["map_slots"][mb] = rm["map_slots"][mb], rm["map_slots"][ma]

@@ -3221,7 +3221,7 @@ function v4RenderMaps() {
   if (s.turn && s.turn.stage === 'map_disrupt') {
     const bSt = md.Blue_locked ? '✅ 已鎖定' : '⏳ 思考中';
     const rSt = md.Red_locked ? '✅ 已鎖定' : '⏳ 思考中';
-    if (txt) txt.textContent = `⚡ 雙方同時盲選地形干擾（🔵 藍方 ${bSt} ｜ 🔴 紅方 ${rSt}）— 雙鎖定後同時執行揭曉`;
+    if (txt) txt.textContent = `⚡ 雙方同時盲選地形干擾（🔵 藍方 ${bSt} ｜ 🔴 紅方 ${rSt}）— 重抽優先於互換・同動作抵銷`;
   } else if (s.turn && ['map_bp_1','map_bp_2'].includes(s.turn.stage)) {
     const kl = s.turn.kind === 'primary' ? '主圖 50%' : '次圖 30%';
     if (txt) txt.textContent = `${s.turn.side === s.role ? '👉 輪到你' : '⏳ 等待 ' + s.turn.side}：鎖定「${kl}」`;

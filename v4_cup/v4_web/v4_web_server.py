@@ -1057,10 +1057,37 @@ class Handler(BaseHTTPRequestHandler):
                 md[role] = entry
                 md[f"{role}_locked"] = True
                 # Execute BOTH simultaneously only after both Blue & Red lock!
+                # Resolution rules:
+                # 1. Identical action on the same target cancels out (no effect).
+                # 2. Otherwise, reroll executes BEFORE swap_ps (e.g., P=1,S=3 + reroll P->4 + swap_ps => P=3,S=4).
                 if md["Blue_locked"] and md["Red_locked"]:
                     dlog = rm.setdefault("disrupt_log", [])
-                    for idx_s, sname in enumerate(("Red", "Blue")):
-                        e = md[sname]
+                    e_red, e_blue = md["Red"], md["Blue"]
+                    cancelled = set()
+                    # Check mutual cancellation for identical actions on same target
+                    if e_red["action"] == e_blue["action"]:
+                        act_same = e_red["action"]
+                        if act_same == "reroll" and e_red["match_num"] == e_blue["match_num"] and e_red["slot"] == e_blue["slot"]:
+                            mnum, slot_key = e_red["match_num"], e_red["slot"]
+                            cancelled.update(("Red", "Blue"))
+                            for sname in ("Red", "Blue"):
+                                dlog.append({"side": sname, "action": "cancel", "match_num": int(mnum), "slot": slot_key, "msg": f"{sname} 重抽 M{mnum} {slot_key}（雙方同格同動作，已抵銷）"})
+                        elif act_same == "swap_ps" and e_red["match_num"] == e_blue["match_num"]:
+                            mnum = e_red["match_num"]
+                            cancelled.update(("Red", "Blue"))
+                            for sname in ("Red", "Blue"):
+                                dlog.append({"side": sname, "action": "cancel", "match_num": int(mnum), "msg": f"{sname} 互換 M{mnum} 主次（雙方同動作，已抵銷）"})
+                        elif act_same == "swap" and {e_red["match_a"], e_red["match_b"]} == {e_blue["match_a"], e_blue["match_b"]}:
+                            ma, mb = e_red["match_a"], e_red["match_b"]
+                            cancelled.update(("Red", "Blue"))
+                            for sname in ("Red", "Blue"):
+                                dlog.append({"side": sname, "action": "cancel", "match_a": int(ma), "match_b": int(mb), "msg": f"{sname} 對調 M{ma} ↔ M{mb}（雙方同動作，已抵銷）"})
+
+                    # Fixed priority order: skip -> reroll -> swap_ps -> legacy swap
+                    action_prio = {"skip": 0, "reroll": 1, "swap_ps": 2, "swap": 3}
+                    pending = [(idx_s, sname, md[sname]) for idx_s, sname in enumerate(("Red", "Blue")) if sname not in cancelled]
+                    pending.sort(key=lambda item: (action_prio.get(item[2]["action"], 9), item[0]))
+                    for idx_s, sname, e in pending:
                         act = e["action"]
                         if act == "skip":
                             dlog.append({"side": sname, "action": "skip", "msg": f"{sname} 放棄地形干擾"})

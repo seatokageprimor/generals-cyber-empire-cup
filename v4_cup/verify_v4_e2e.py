@@ -62,7 +62,7 @@ def check_html_and_js():
     pr_block = js[js.index("pollRoom = async function()"):js.index("(async function v4Boot()")]
     assert "r.status === 404" in pr_block and "clearRoomSession()" in pr_block and "alert(" not in pr_block
     for req_kw in [
-        "buildSummary = function()", "updateSeriesBanner = function()", "BOT_TITLES[b.name] = b.title;",
+        "buildSummary = function()", "updateSeriesBanner = function()", "copyGameIntroForAi = function()", "copyBoardForAi = function()", "BOT_TITLES[b.name] = b.title;",
         "v4BaseOrder", "v4SwapDiff", "v4JustSwapped",
         "canSwapNow", "renderG5SlotRow", "v4EnterG5Pick", "v4_g5_ready_",
         "all4Seen", "maxVisible", "seriesData.matches.length < 5",
@@ -136,7 +136,11 @@ setTimeout(() => {
   if (!els['orderBlue'].innerHTML.includes('G5')) {
     throw new Error('Missing G5 5th slot row in orderBlue');
   }
-  console.log('[PASS] 3. Node vm sandbox (boot + 16 cards + Solo G5 Red unlock + G5 5th row)');
+  const g5Cards = ((els['v4G5Grid'].innerHTML).match(/class="bot-card/g) || []).length;
+  if (g5Cards !== 8) {
+    throw new Error('G5 blind pick expected 8 cards (4+4 picked), got ' + g5Cards);
+  }
+  console.log('[PASS] 3. Node vm sandbox (boot + 16 cards + Solo G5 Red unlock + G5 5th row + 8-pick grid)');
 }, 60);
 """)
     r2 = subprocess.run(["node", runner, tmp_js], capture_output=True, text=True)

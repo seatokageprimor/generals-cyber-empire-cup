@@ -390,7 +390,7 @@
 <!-- g2-style Fullscreen Modal Lobby -->
 <div id="lobbyOverlay" class="lobby-overlay">
   <div class="lobby-brand">⚔️ 賽博帝國 · BP Draft Cup</div>
-  <div class="lobby-sub">16$ 預算制 · 輪流 Ban 圖 · 真盲 Ban 格子 · 4× BO11 / 階梯 BO3~BO19</div>
+  <div class="lobby-sub">16 強無預算 · 自由鎖圖 50/30/20 · 2:2 進 G5 8 選 1 真盲選</div>
   <div class="lobby-card">
     <div id="lobbyActiveRoomBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:10px;background:#121a2d;border:1px solid var(--gold);font-size:.86rem;">
       <span>🟢 目前仍在房間 <b id="lobbyActiveRoomId"></b></span>
@@ -693,7 +693,7 @@
     <div id="runStatus" style="margin-top:12px;color:var(--gold);font-size:.9rem;font-weight:700;"></div>
     <div id="v4G5Panel" class="hidden" style="margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--accent);background:linear-gradient(90deg,rgba(124,92,255,.18),rgba(245,197,66,.12),rgba(124,92,255,.18));">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <strong>🔥 GAME 5 真・盲選（2:2 戰平！16 選 1、允許鏡像、20 張均勻盲抽）</strong>
+        <strong>🔥 GAME 5 真・盲選（2:2 戰平！雙方已選 8 選 1、允許鏡像、20 張均勻盲抽）</strong>
         <button id="btnV4G5Submit" class="primary" onclick="v4ConfirmG5()">🔒 鎖定 G5 盲選</button>
       </div>
       <div id="v4G5Confirm" class="confirm-bar hidden"></div>
@@ -3452,7 +3452,7 @@ function v4RenderOrders() {
     swap_open: '【第 1 換・明換】最多互換 1 次，鎖定後同時攤牌',
     swap_lock: '【互鎖一格】點擊對手 M1~M4 鎖死（明換動過可撤回）',
     swap_blind: '【第 3 換・盲換】可再互換 0 或 1 次（含硬鎖＋撤回豁免）',
-    g5_blind_pick: '【G5 真・盲選】16 選 1（允許鏡像・五圖均勻盲抽 20 張）',
+    g5_blind_pick: '【G5 真・盲選】雙方已選 8 選 1（允許鏡像・五圖均勻盲抽 20 張）',
     running_g5: '🔥 G5 決戰計算與錄製回放中…',
     watching: '✅ 全部對局計算完畢（防劇透模式）',
     finished: '🏆 本場對局已揭曉結束',
@@ -3574,12 +3574,19 @@ function v4RenderOrders() {
         gc.innerHTML = `<img src="${gb.avatar}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;object-position:center 18%;"><span><b>${g5Role==='Blue'?'🔵 藍方':'🔴 紅方'}</b> 確認 G5 真・盲選：<b style="color:var(--gold);">${gb.title}</b> (${v4PendingG5})？</span><button class="primary" onclick="v4ConfirmG5()">✅ 確認鎖定</button><button onclick="v4PendingG5=null;v4RenderOrders();">取消</button>`;
       } else if (gc) gc.classList.add('hidden');
       const myPicked = ['Blue','Red'].includes(g5Role) ? s.g5_pick[g5Role] : null;
-      document.getElementById('v4G5Grid').innerHTML = V4_ROSTER.map(b => {
+      const bSet = new Set((s.draft && s.draft.Blue && s.draft.Blue.picks) || []);
+      const rSet = new Set((s.draft && s.draft.Red && s.draft.Red.picks) || []);
+      const g5PoolNames = [...bSet, ...rSet];
+      const g5Pool = g5PoolNames.length
+        ? g5PoolNames.map(n => V4_BOT_BY_NAME[n] || { name: n, title: v4BotTitle(n), avatar: '' })
+        : V4_ROSTER;
+      document.getElementById('v4G5Grid').innerHTML = g5Pool.map(b => {
         const isPend = !lk && v4PendingG5 === b.name;
         const isLockedPick = myPicked === b.name;
+        const srcTag = bSet.has(b.name) ? '<span style="color:#60a5fa;font-size:.7rem;">🔵 藍選</span>' : (rSet.has(b.name) ? '<span style="color:#f87171;font-size:.7rem;">🔴 紅選</span>' : '');
         const bd = isPend ? 'border:2px solid var(--gold);box-shadow:0 0 18px rgba(245,197,66,.55);' : (isLockedPick ? 'border:2px solid #22c55e;box-shadow:0 0 16px rgba(34,197,94,.45);' : '');
         const tag = isPend ? ' <span style="color:var(--gold);">（待確認）</span>' : (isLockedPick ? ' <span style="color:#4ade80;">（已鎖定）</span>' : '');
-        return `<div class="bot-card" style="padding:7px;cursor:${lk?'default':'pointer'};${bd}" onclick="if(!${lk}){v4PendingG5='${b.name}';v4RenderOrders();}"><img src="${b.avatar}" style="width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 18%;border-radius:8px;"><div style="font-weight:800;font-size:.82rem;margin-top:4px;">${b.title}${tag}</div></div>`;
+        return `<div class="bot-card" style="padding:7px;cursor:${lk?'default':'pointer'};${bd}" onclick="if(!${lk}){v4PendingG5='${b.name}';v4RenderOrders();}"><img src="${b.avatar}" style="width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 18%;border-radius:8px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px;"><span style="font-weight:800;font-size:.82rem;">${b.title}${tag}</span>${srcTag}</div></div>`;
       }).join('');
     }
   }
@@ -3674,6 +3681,39 @@ updateLiveScoreBar = function() {
 };
 buildSummary = function() {
   toggleSummary();
+};
+copyGameIntroForAi = function() {
+  const txt = [
+    '【賽博帝國・BP Draft Cup v4 / v4.1 遊戲規則介紹（給 AI 教練）】',
+    '1. 角色池：16 強全員無預算、無階級、無透支（高低差僅 12.7%）。',
+    '2. 地圖規則：M1~M4 各局權重「50% 主 / 30% 次 / 20% 其餘 3 種」；同局主次不可重複，且每人每種地形「主」與「次」最多各選 1 次。',
+    '3. v4.0 經典 20 步：map_bp_1 (B1→R1→R2→B2→B2→R2) → draft_1 → map_bp_2 (R1→B1) → draft_2 → 揭曉 20% 權重。',
+    '4. v4.1（選用）：每隊 2 主 1 次 + draft_2 前各 1 次地形干擾（reroll / swap / skip），系統補齊剩餘 2 個次圖空槽。',
+    '5. 棒次心理戰：第 1 換明換 (≤1) → 互鎖一格（含撤回豁免）→ 第 3 換盲換 (≤1)。',
+    '6. 賽制：M1~M4 各打 BO11（先拿 6 小局拿 1 分），系列賽搶 3 分勝出；2:2 戰平進入 G5 真・盲選（從雙方已選 8 隻中選 1 隻，允許鏡像，五圖均勻盲抽 20 張，BO11）。',
+  ].join('\n');
+  navigator.clipboard?.writeText(txt).catch(()=>{});
+  alert('已複製 v4 / v4.1 規則介紹（直接貼給 AI 教練即可）！');
+};
+copyBoardForAi = function() {
+  const s = V4_STATE;
+  if (!s) { alert('尚未進入房間或載入盤面'); return; }
+  const lines = [
+    `【BP Draft Cup ${s.version||'v4'} 當前盤面｜房號 ${s.room_id}】`,
+    `階段：${s.phase} ｜ 你的身分：${s.role} ｜ BP 進度：${s.bp_idx}/${s.bp_total}`,
+  ];
+  [1,2,3,4].forEach(i => {
+    const sl = s.map_slots && s.map_slots[String(i)];
+    if (!sl) return;
+    lines.push(`M${i}：主=${sl.primary?v4MapLabel(sl.primary):'空'} / 次=${sl.secondary?v4MapLabel(sl.secondary):'空'}`);
+  });
+  if (s.draft) {
+    lines.push(`藍方 BAN：${(s.draft.Blue.bans||[]).map(v4BotTitle).join('、')||'無'} ｜ PICK：${(s.draft.Blue.picks||[]).map(v4BotTitle).join('、')||'無'}`);
+    lines.push(`紅方 BAN：${(s.draft.Red.bans||[]).map(v4BotTitle).join('、')||'無'} ｜ PICK：${(s.draft.Red.picks||[]).map(v4BotTitle).join('、')||'無'}`);
+  }
+  const txt = lines.join('\n');
+  navigator.clipboard?.writeText(txt).catch(()=>{});
+  alert('已複製當前 v4 盤面（直接貼給 AI 教練即可）！');
 };
 updateSeriesBanner = function() {
   const d = seriesData;

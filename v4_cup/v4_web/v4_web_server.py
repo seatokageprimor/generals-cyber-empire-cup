@@ -51,22 +51,22 @@ MAP_LABELS = {
 
 # Avatar filename mapping (reusing existing v3.1 avatars read-only)
 BOT_META_V4 = {
-    "v4_zerg_rush":       {"title": "噬星惡狼",   "avatar": "zergling_12d_v3.jpg",   "home": ["rush_open", "standard"],   "weak": ["choke_fort", "macro_wide"]},
-    "v4_zerg_v2":         {"title": "冥鋼犬",     "avatar": "zergling_12d_v2.jpg",   "home": ["standard", "macro_wide"],  "weak": ["choke_fort", "macro_rich"]},
-    "v4_zerg_v1":         {"title": "影月蒼狼",   "avatar": "zergling_12d_bot.jpg",  "home": ["rush_open", "macro_rich"], "weak": ["standard", "choke_fort"]},
-    "v4_8bg_allin":       {"title": "光錐盡頭",   "avatar": "protoss_8bg_v2.jpg",    "home": ["rush_open", "standard"],   "weak": ["macro_rich", "macro_wide"]},
-    "v4_monk_late":       {"title": "不動明王",   "avatar": "monk_bot_v7.jpg",       "home": ["choke_fort", "macro_wide"],"weak": ["rush_open", "standard"]},
-    "v4_monk_v6":         {"title": "第七局神",   "avatar": "monk_bot_v6.jpg",       "home": ["standard", "macro_rich"],  "weak": ["rush_open", "choke_fort"]},
-    "v4_monk_fort":       {"title": "灰燼堡壘",   "avatar": "monk_v7_lite.jpg",      "home": ["choke_fort", "macro_rich"],"weak": ["rush_open", "macro_wide"]},
-    "v4_monk_v5":         {"title": "守門人",     "avatar": "monk_bot_v5.jpg",       "home": ["macro_rich", "macro_wide"],"weak": ["rush_open", "choke_fort"]},
-    "v4_hakimi_assassin": {"title": "全能暴君",   "avatar": "hakimi_bot_v4.jpg",     "home": ["rush_open", "macro_wide"], "weak": ["choke_fort", "macro_rich"]},
-    "v4_chimera":         {"title": "雙冕奇美拉", "avatar": "hakimi_chimera_b.jpg",  "home": ["macro_rich", "macro_wide"],"weak": ["standard", "choke_fort"]},
-    "v4_hakimi_v3":       {"title": "無聲斬",     "avatar": "hakimi_bot_v3.jpg",     "home": ["standard", "macro_wide"],  "weak": ["rush_open", "macro_rich"]},
-    "v4_regicide":        {"title": "真・弑君者", "avatar": "regicide.jpg",          "home": ["rush_open", "choke_fort"], "weak": ["macro_rich", "macro_wide"]},
-    "v4_gpt":             {"title": "天機",       "avatar": "GPT.jpg",               "home": ["standard", "macro_rich"],  "weak": ["choke_fort", "macro_wide"]},
-    "v4_gemini_kaitu":    {"title": "雙子開圖",   "avatar": "Gemini.jpg",            "home": ["macro_rich", "macro_wide"],"weak": ["rush_open", "choke_fort"]},
-    "v4_longzun":         {"title": "玄淵龍尊",   "avatar": "xuanyuan_longzun_v5.jpg","home": ["choke_fort", "standard"], "weak": ["rush_open", "macro_wide"]},
-    "v4_proxy_cannon":    {"title": "折躍光砲",   "avatar": "proxy_cannon.jpg",      "home": ["choke_fort", "macro_wide"],"weak": ["standard", "macro_rich"]},
+    "v4_zerg_rush":       {"title": "噬星惡狼",   "avatar": "zergling_12d_v3.jpg",    "home": ["rush_open", "standard"],   "weak": ["choke_fort", "macro_wide"]},
+    "v4_zerg_v2":         {"title": "冥鋼犬",     "avatar": "zergling_12d_v2.jpg",    "home": ["macro_wide", "standard"],  "weak": ["choke_fort", "rush_open"]},
+    "v4_zerg_v1":         {"title": "影月蒼狼",   "avatar": "zergling_12d_bot.jpg",   "home": ["macro_rich", "rush_open"], "weak": ["standard", "choke_fort"]},
+    "v4_8bg_allin":       {"title": "光錐盡頭",   "avatar": "protoss_8bg_v2.jpg",     "home": ["choke_fort", "standard"],  "weak": ["macro_wide", "macro_rich"]},
+    "v4_monk_late":       {"title": "不動明王",   "avatar": "monk_bot_v7.jpg",        "home": ["choke_fort", "macro_wide"],"weak": ["rush_open", "standard"]},
+    "v4_monk_v6":         {"title": "第七局神",   "avatar": "monk_bot_v6.jpg",        "home": ["macro_rich", "standard"],  "weak": ["choke_fort", "rush_open"]},
+    "v4_monk_fort":       {"title": "灰燼堡壘",   "avatar": "monk_v7_lite.jpg",       "home": ["choke_fort", "macro_rich"],"weak": ["rush_open", "standard"]},
+    "v4_monk_v5":         {"title": "守門人",     "avatar": "monk_bot_v5.jpg",        "home": ["macro_wide", "macro_rich"],"weak": ["choke_fort", "rush_open"]},
+    "v4_hakimi_assassin": {"title": "全能暴君",   "avatar": "hakimi_bot_v4.jpg",      "home": ["rush_open", "macro_wide"], "weak": ["choke_fort", "macro_rich"]},
+    "v4_chimera":         {"title": "雙冕奇美拉", "avatar": "hakimi_chimera_b.jpg",   "home": ["macro_rich", "macro_wide"],"weak": ["standard", "choke_fort"]},
+    "v4_hakimi_v3":       {"title": "無聲斬",     "avatar": "hakimi_bot_v3.jpg",      "home": ["macro_wide", "standard"],  "weak": ["macro_rich", "rush_open"]},
+    "v4_regicide":        {"title": "真・弑君者", "avatar": "regicide.jpg",           "home": ["choke_fort", "rush_open"], "weak": ["macro_wide", "macro_rich"]},
+    "v4_gpt":             {"title": "天機",       "avatar": "GPT.jpg",                "home": ["rush_open", "macro_rich"], "weak": ["macro_wide", "choke_fort"]},
+    "v4_gemini_kaitu":    {"title": "雙子開圖",   "avatar": "Gemini.jpg",             "home": ["choke_fort", "macro_rich"],"weak": ["standard", "rush_open"]},
+    "v4_longzun":         {"title": "玄淵龍尊",   "avatar": "xuanyuan_longzun_v5.jpg","home": ["choke_fort", "standard"],  "weak": ["macro_rich", "macro_wide"]},
+    "v4_proxy_cannon":    {"title": "折躍光砲",   "avatar": "proxy_cannon.jpg",       "home": ["choke_fort", "macro_wide"],"weak": ["macro_rich", "standard"]},
 }
 
 # Exact 20-step BP sequence (user finalized!)
@@ -1111,6 +1111,10 @@ class Handler(BaseHTTPRequestHandler):
                 bot_name = body.get("bot_name")
                 if bot_name not in v4_arena.ROSTER_16:
                     self._send_json({"error": "unknown bot"}, 400)
+                    return
+                allowed_g5 = set((rm["draft"]["Blue"]["picks"] or []) + (rm["draft"]["Red"]["picks"] or []))
+                if bot_name not in allowed_g5:
+                    self._send_json({"error": "G5 blind pick must be one of the 8 picked champions"}, 400)
                     return
                 rm["g5_pick"][role] = bot_name
                 rm["g5_pick"][f"{role}_locked"] = True

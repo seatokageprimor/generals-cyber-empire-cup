@@ -2,14 +2,12 @@
 # -*- coding: utf-8 -*-
 """v4_arena.py — 無預算・無階級・16 強純粹 BP 選秀盃引擎（完全獨立於 v3.1）
 
-Rules:
+Rules (v4.0 / v4.1):
 - 16 champions, NO tiers, NO budget, NO overdraft, NO "pool <= 2 locked" rule.
-- BP sequence (LoL-style):
-    Ban 1:  Blue 1 -> Red 1
-    Pick 1: Blue 1 -> Red 2 -> Blue 2 -> Red 1
-    Ban 2:  Red 1  -> Blue 1
-    Pick 2: Red 1  -> Blue 2 -> Red 1
-- Swap / Lock / Blind-Ban / Ladder BO3~BO19 same as v3.1!
+- 20-step symmetric BP (v4.0): map_bp_1 (B1→R1→R2→B2→B2→R2) -> draft_1 -> map_bp_2 (R1→B1) -> draft_2.
+- Each team locks 2 primary + 2 secondary map slots, 2 bans, 4 picks.
+- Swap / Lock / Blind Swap -> M1~M4 BO11 (first to 6 games = 1 series point, series first to 3).
+- 2:2 -> G5 Blind Pick (choose 1 of the 8 picked champions, mirror allowed, uniform 20-map draw, BO11).
 """
 
 import os
@@ -37,9 +35,9 @@ ROSTER_16 = [
     "v4_proxy_cannon",
 ]
 
-TEAM_SIZE = 5
+TEAM_SIZE = 4
 BO11_SWAP = [False, False, True, True, False, True, False, True, False, True, False]
-LADDER_FIRST_TO = [2, 3, 6, 6, 10]  # BO3, BO5, BO11, BO11, BO19
+FIRST_TO_GAMES = 6  # BO11: first to 6 wins takes the match point
 
 
 def resolve_v4_bots():
@@ -50,13 +48,13 @@ def resolve_v4_bots():
 
 
 def simulate_random_draft(seed: int = 42):
+    """Simulate a v4 4-pick-per-side BP draft (2 bans + 4 picks each)."""
     rng = random.Random(seed)
     available = list(ROSTER_16)
     state = {"Blue": {"bans": [], "picks": []}, "Red": {"bans": [], "picks": []}}
     steps = [
         ("ban", "Blue"), ("ban", "Red"),
-        ("pick", "Blue"), ("pick", "Red"), ("pick", "Red"),
-        ("pick", "Blue"), ("pick", "Blue"), ("pick", "Red"),
+        ("pick", "Blue"), ("pick", "Red"), ("pick", "Red"), ("pick", "Blue"),
         ("ban", "Red"), ("ban", "Blue"),
         ("pick", "Red"), ("pick", "Blue"), ("pick", "Blue"), ("pick", "Red"),
     ]

@@ -554,6 +554,12 @@ def _run_m1_to_m4_worker(rid: str):
             rm["phase"] = "g5_blind_pick"
             rm["running_msg"] = "🔥 2:2 戰平！進入 G5 真・盲選（可鏡像＋全盲抽 20 張圖）！"
         _save_rooms_state()
+        if rm["phase"] == "watching":
+            try:
+                import update_character_md as _ucm
+                _ucm.record_room(rm)
+            except Exception as _e:
+                print(f"[Character.md auto-update error] {_e}", flush=True)
 
 
 def _run_g5_worker(rid: str):
@@ -589,6 +595,11 @@ def _run_g5_worker(rid: str):
         rm["revealed"] = False
         rm["running_msg"] = f"🏆 G5 決戰結束！{mw} 奪冠！（等待房主按「揭曉總結」）"
         _save_rooms_state()
+        try:
+            import update_character_md as _ucm
+            _ucm.record_room(rm)
+        except Exception as _e:
+            print(f"[Character.md auto-update error] {_e}", flush=True)
 
 
 def build_init_payload() -> dict:

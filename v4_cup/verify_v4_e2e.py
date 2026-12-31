@@ -176,39 +176,59 @@ def check_http_e2e():
         cw_tok = p1tok if st["coin_winner"] == "p1" else p2tok
         ot_tok = p2tok if cw_tok == p1tok else p1tok
         assert req(BASE, "/api/room/pick_side", "POST", {"room_id": rid, "token": htok, "side": "Blue"})[0] == 403
+        # v4.1: 1 random system-locked primary BEFORE map_bp_1
         req(BASE, "/api/room/pick_side", "POST", {"room_id": rid, "token": cw_tok, "side": "Blue"})
         btok, rtok = cw_tok, ot_tok
+        _, st = req(BASE, f"/api/room/state?room_id={rid}&token={btok}")
+        sys_p1 = [m for m in ("1", "2", "3", "4") if st["map_slots"][m]["primary"] is not None]
+        assert len(sys_p1) == 1 and st["map_slots"][sys_p1[0]]["primary_by"] == "System", st["map_slots"]
+        sys_m1 = sys_p1[0]
+        # Players cannot overwrite the system-locked primary
+        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": int(sys_m1), "map_type": "choke_fort"})[0] == 400
 
-        # map_bp_1
-        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": 1, "map_type": "choke_fort"})
-        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": 2, "map_type": "rush_open"})
+        # map_bp_1: B primary -> R primary -> R secondary -> B secondary
+        free_p = [m for m in ("1", "2", "3", "4") if st["map_slots"][m]["primary"] is None]
+        assert len(free_p) == 3
+        m_bp, m_rp = free_p[0], free_p[1]
+        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": int(m_bp), "map_type": "choke_fort"})
+        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": int(m_rp), "map_type": "rush_open"})
         # same-match primary == secondary must be rejected
-        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": 2, "map_type": "rush_open"})[0] == 400
-        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": 1, "map_type": "standard"})
-        _, st = req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": 2, "map_type": "macro_rich"})
+        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": int(m_rp), "map_type": "rush_open"})[0] == 400
+        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": int(m_bp), "map_type": "standard"})
+        _, st = req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": int(m_rp), "map_type": "macro_rich"})
         assert st["phase"] == "draft_1"
+        assert sum(1 for m in ("1","2","3","4") if st["map_slots"][m]["primary"]) == 3
+        assert sum(1 for m in ("1","2","3","4") if st["map_slots"][m]["secondary"]) == 2
 
         for tok, bot in [(btok, roster[0]), (rtok, roster[1]), (btok, roster[2]), (rtok, roster[3]), (rtok, roster[4]), (btok, roster[5])]:
             _, st = req(BASE, "/api/room/draft", "POST", {"room_id": rid, "token": tok, "bot_name": bot})
         assert st["phase"] == "map_bp_2"
+        # Entering map_bp_2 MUST auto-fill the remaining 1 random primary slot (now 4 primaries, 2 empty secondaries)
+        assert sum(1 for m in ("1","2","3","4") if st["map_slots"][m]["primary"]) == 4, st["map_slots"]
+        free_s = [m for m in ("1", "2", "3", "4") if st["map_slots"][m]["secondary"] is None]
+        assert len(free_s) == 2
 
-        # Per-player duplicate primary/secondary terrain must be rejected
-        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": 3, "map_type": "rush_open"})[0] == 400
-        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": 3, "map_type": "macro_wide"})
-        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": 4, "map_type": "choke_fort"})[0] == 400
-        _, st = req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": 4, "map_type": "standard"})
+        # map_bp_2: R secondary -> B secondary (per-player duplicate terrain still rejected!)
+        assert req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": int(free_s[0]), "map_type": "standard"})[0] == 400
+        r_pick_s = "macro_wide" if st["map_slots"][free_s[0]]["primary"] != "macro_wide" else "choke_fort"
+        req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": rtok, "match_num": int(free_s[0]), "map_type": r_pick_s})
+        b_pick_s = "rush_open" if st["map_slots"][free_s[1]]["primary"] != "rush_open" else "standard"
+        _, st = req(BASE, "/api/room/map_bp", "POST", {"room_id": rid, "token": btok, "match_num": int(free_s[1]), "map_type": b_pick_s})
         assert st["phase"] == "map_disrupt"
+        assert st["weights_revealed"] is False, "weights should not be revealed until AFTER map_disrupt!"
 
-        # Simultaneous blind map_disrupt: first lock stays in map_disrupt and is hidden from opponent!
-        _, st1 = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": rtok, "action": "reroll", "match_num": 1, "slot": "primary"})
+        # Simultaneous blind map_disrupt targeting the INITIAL SYSTEM-LOCKED PRIMARY!
+        _, st1 = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": rtok, "action": "reroll", "match_num": int(sys_m1), "slot": "primary"})
         assert st1["phase"] == "map_disrupt" and st1["map_disrupt"]["Red_locked"] is True and st1["map_disrupt"]["Blue_locked"] is False
         _, bview = req(BASE, f"/api/room/state?room_id={rid}&token={btok}")
         assert bview["map_disrupt"]["Red"] is None, "Opponent map_disrupt must be hidden until both lock!"
-        _, st = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": btok, "action": "swap_ps", "match_num": 1})
+        _, st = req(BASE, "/api/room/map_disrupt", "POST", {"room_id": rid, "token": btok, "action": "swap_ps", "match_num": int(sys_m1)})
         assert st["phase"] == "draft_2" and len(st["disrupt_log"]) == 2
+        assert st["weights_revealed"] is True, "ALL maps & weights MUST be revealed immediately after map_disrupt!"
         for i in range(1, 5):
             sl = st["map_slots"][str(i)]
             assert sl["primary"] and sl["secondary"] and sl["primary"] != sl["secondary"]
+            assert sl.get("weights"), f"M{i} missing weights after map_disrupt!"
 
         for tok, bot in [(rtok, roster[6]), (btok, roster[7]), (rtok, roster[8]), (btok, roster[9]), (btok, roster[10]), (rtok, roster[11])]:
             _, st = req(BASE, "/api/room/draft", "POST", {"room_id": rid, "token": tok, "bot_name": bot})

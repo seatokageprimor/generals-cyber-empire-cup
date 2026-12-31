@@ -97,7 +97,9 @@ BP_STEPS = [
     ("draft_2",  "Red",  "pick"),
 ]
 
-# v4.1 optional ruleset: 2 Primary + 1 Secondary per team (2 secondary slots random) + 1 Map Disrupt each before draft_2
+# v4.1 optional ruleset: 1 random locked primary before map_bp_1 + 1 random primary before map_bp_2;
+# each team picks 1 Primary + 2 Secondary + 1 simultaneous Map Disrupt (can target system primaries);
+# ALL maps & 50/30/20 weights revealed right after map_disrupt (before draft_2).
 BP_STEPS_V41 = [
     # map_bp_1: B1(primary) -> R1(primary) -> R2(secondary) -> B2(secondary)
     ("map_bp_1",    "Blue", "primary"),
@@ -111,11 +113,13 @@ BP_STEPS_V41 = [
     ("draft_1",     "Red",  "pick"),
     ("draft_1",     "Red",  "pick"),
     ("draft_1",     "Blue", "pick"),
-    # map_bp_2: R1(primary) -> B1(primary)
-    ("map_bp_2",    "Red",  "primary"),
-    ("map_bp_2",    "Blue", "primary"),
-    # map_disrupt: simultaneous blind pick by BOTH Red & Blue (reroll / swap / skip); applied & revealed together!
+    # (before map_bp_2: system randomly fills the remaining 1 empty primary slot)
+    # map_bp_2: R2(secondary) -> B2(secondary)
+    ("map_bp_2",    "Red",  "secondary"),
+    ("map_bp_2",    "Blue", "secondary"),
+    # map_disrupt: simultaneous blind pick by BOTH Red & Blue (reroll / swap_ps / skip); applied & revealed together!
     ("map_disrupt", "Both", "disrupt"),
+    # (after map_disrupt: reveal ALL M1..M4 maps & final 50/30/20 weights BEFORE draft_2!)
     # draft_2: R3 -> B3 -> R4 -> B4 -> B4 -> R4
     ("draft_2",     "Red",  "ban"),
     ("draft_2",     "Blue", "ban"),
@@ -130,6 +134,19 @@ def _steps_for_room(rm: dict):
     return BP_STEPS_V41 if rm.get("enable_v41") else BP_STEPS
 
 
+def _fill_one_random_primary(rm: dict, salt: int):
+    empty_keys = [str(i) for i in range(1, 5) if rm["map_slots"][str(i)]["primary"] is None]
+    if not empty_keys:
+        return None
+    rng = random.Random(rm["seed"] + salt)
+    chosen_m = rng.choice(empty_keys)
+    sl = rm["map_slots"][chosen_m]
+    pool = [t for t in MAP_TYPES if t != sl["secondary"]]
+    sl["primary"] = rng.choice(pool)
+    sl["primary_by"] = "System"
+    return chosen_m
+
+
 def _fill_missing_map_slots(rm: dict):
     rng = random.Random(rm["seed"] + 777)
     for i in range(1, 5):
@@ -137,9 +154,11 @@ def _fill_missing_map_slots(rm: dict):
         if sl["primary"] is None:
             pool = [t for t in MAP_TYPES if t != sl["secondary"]]
             sl["primary"] = rng.choice(pool)
+            sl["primary_by"] = "System"
         if sl["secondary"] is None:
             pool = [t for t in MAP_TYPES if t != sl["primary"]]
             sl["secondary"] = rng.choice(pool)
+            sl["secondary_by"] = "System"
 
 ROOMS: dict[str, dict] = {}
 ROOMS_LOCK = threading.Lock()
@@ -652,8 +671,18 @@ def _advance_bp_phase(rm: dict):
         rm["weights_revealed"] = True
         rm["phase"] = "swap_open"
     else:
-        if t["stage"] == "draft_2" and rm.get("enable_v41"):
-            _fill_missing_map_slots(rm)
+        if rm.get("enable_v41"):
+            if t["stage"] == "map_bp_2":
+                # Before second map round (secondary picks), fill remaining 1 random primary slot
+                while any(rm["map_slots"][str(i)]["primary"] is None for i in range(1, 5)):
+                    _fill_one_random_primary(rm, salt=202)
+            elif t["stage"] == "draft_2":
+                # After map_disrupt settles, fill any remaining empty slots and reveal ALL maps & weights!
+                _fill_missing_map_slots(rm)
+                for i in range(1, 5):
+                    slot = rm["map_slots"][str(i)]
+                    slot["weights"] = compute_final_weights(slot)
+                rm["weights_revealed"] = True
         rm["phase"] = t["stage"]
 
 
@@ -971,6 +1000,8 @@ class Handler(BaseHTTPRequestHandler):
                 other = "p2" if cw == "p1" else "p1"
                 rm["sides"][cw] = side
                 rm["sides"][other] = "Red" if side == "Blue" else "Blue"
+                if rm.get("enable_v41"):
+                    _fill_one_random_primary(rm, salt=101)
                 rm["phase"] = "map_bp_1"
                 self._send_json(serialize_room(rm, tok))
                 return
@@ -1004,6 +1035,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 role_list.append(map_type)
                 rm["map_slots"][match_num][slot_key] = map_type
+                rm["map_slots"][match_num][f"{slot_key}_by"] = role
                 rm["bp_idx"] += 1
                 _advance_bp_phase(rm)
                 self._send_json(serialize_room(rm, tok))

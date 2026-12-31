@@ -3264,13 +3264,15 @@ function v4RenderMaps() {
     const sCan = isMyMap && s.turn.kind === 'secondary' && !sl.secondary && !sConf;
     const wLine = (s.weights_revealed && sl.weights)
       ? Object.entries(sl.weights).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v4MapLabel(k)} ${v}%`).join(' · ')
-      : '其餘 20% 於第二輪選角後揭曉';
+      : (s.enable_v41 ? '干擾結算後公佈所有地圖與權重' : '其餘 20% 於第二輪選角後揭曉');
     const pEmpty = myUsedCur && isMyMap && s.turn.kind === 'primary' ? '已選過此主圖' : (pConf ? '與次重複' : '空槽');
     const sEmpty = myUsedCur && isMyMap && s.turn.kind === 'secondary' ? '已選過此次圖' : (sConf ? '與主重複' : '空槽');
+    const pTag = sl.primary_by === 'System' ? ' 🔒系統' : '';
+    const sTag = sl.secondary_by === 'System' ? ' 🔒系統' : '';
     return `<div class="panel" style="padding:12px;border:${v4PendingMap===i?'2px solid var(--gold)':'1px solid var(--border)'};background:var(--panel2);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>M${i} 局</strong><span style="font-size:.72rem;color:var(--muted);">BO11</span></div>
-      <div ${pCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${pCan?'solid var(--gold)':'dashed #334155'};cursor:${pCan?'pointer':'default'};opacity:${pConf?0.45:1};"><span>主 50%</span><b>${sl.primary?v4MapLabel(sl.primary):pEmpty}</b></div>
-      <div ${sCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${sCan?'solid var(--gold)':'dashed #334155'};cursor:${sCan?'pointer':'default'};opacity:${sConf?0.45:1};"><span>次 30%</span><b>${sl.secondary?v4MapLabel(sl.secondary):sEmpty}</b></div>
+      <div ${pCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${pCan?'solid var(--gold)':'dashed #334155'};cursor:${pCan?'pointer':'default'};opacity:${pConf?0.45:1};"><span>主 50%${pTag}</span><b>${sl.primary?v4MapLabel(sl.primary):pEmpty}</b></div>
+      <div ${sCan?`onclick="v4PendingMap=${i};v4RenderMaps();"`:''} style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0f1626;border:1px ${sCan?'solid var(--gold)':'dashed #334155'};cursor:${sCan?'pointer':'default'};opacity:${sConf?0.45:1};"><span>次 30%${sTag}</span><b>${sl.secondary?v4MapLabel(sl.secondary):sEmpty}</b></div>
       <div style="font-size:.73rem;color:var(--muted);line-height:1.4;">${wLine}</div>
     </div>`;
   }).join('');
@@ -3578,6 +3580,10 @@ function v4RenderOrders() {
   const g5p = document.getElementById('v4G5Panel');
   if (g5p) {
     g5p.classList.toggle('hidden', s.phase !== 'g5_blind_pick');
+    if (!['g5_blind_pick', 'running', 'running_g5', 'watching', 'finished'].includes(s.phase)) {
+      const rs = document.getElementById('runStatus');
+      if (rs) rs.textContent = '';
+    }
     if (s.phase === 'g5_blind_pick') {
       const rs = document.getElementById('runStatus');
       if (rs) rs.textContent = `🔥 2:2 戰平！G5 真・盲選中 — 🔵 藍方 ${s.g5_pick.Blue_locked?'✅ 已鎖定':'⏳ 思考中'} ｜ 🔴 紅方 ${s.g5_pick.Red_locked?'✅ 已鎖定':'⏳ 思考中'}`;
@@ -3822,7 +3828,8 @@ pollRoom = async function() {
     }
   }
 
-  if (st.phase !== v4LastPhaseKey) {
+  const phaseChanged = (st.phase !== v4LastPhaseKey);
+  if (phaseChanged) {
     v4LastPhaseKey = st.phase;
     if (st.phase === 'g5_blind_pick') { v4ShowFx('🔥 進入 M1~M4 回放 → G5 真・盲選'); playSfx('start'); }
     else if (st.phase === 'running_g5') { roomReplayLoaded = false; }
@@ -3835,7 +3842,7 @@ pollRoom = async function() {
     document.getElementById('waitingOverlay').classList.remove('hidden');
     document.getElementById('waitRoomCode').textContent = st.room_id;
     document.getElementById('waitSeedShow').value = st.seed || '隨機';
-    document.getElementById('waitFormatShow').value = st.enable_v41 ? 'v4.1：2主1次+干擾 · BO11 搶3 · 2:2 G5' : 'v4.0：自由鎖圖 50/30/20 · BO11 搶3 · 2:2 G5';
+    document.getElementById('waitFormatShow').value = st.enable_v41 ? 'v4.1：隨機鎖2主 + 每隊1主2次 + 干擾 · BO11 搶3' : 'v4.0：自由鎖圖 50/30/20 · BO11 搶3 · 2:2 G5';
     const cnt = (st.p1_claimed ? 1 : 0) + (st.p2_claimed ? 1 : 0);
     document.getElementById('waitCount').textContent = `${cnt}/2`;
     const sn = (st.spectator_nicks && st.spectator_nicks.length) ? `（${st.spectator_nicks.join('、')}）` : '';
@@ -3857,14 +3864,21 @@ pollRoom = async function() {
   }
   document.getElementById('coinOverlay').classList.add('hidden');
 
-  if (['map_bp_1','map_bp_2','map_disrupt'].includes(st.phase)) { goStage(1); v4RenderMaps(); }
-  else if (['draft_1','draft_2'].includes(st.phase)) { goStage(2); v4RenderDraft(); }
-  else if (['swap_open','swap_lock','swap_blind'].includes(st.phase)) { goStage(3); v4RenderOrders(); }
+  if (['map_bp_1','map_bp_2','map_disrupt'].includes(st.phase)) { if (phaseChanged) goStage(1); v4RenderMaps(); }
+  else if (['draft_1','draft_2'].includes(st.phase)) { if (phaseChanged) goStage(2); v4RenderDraft(); }
+  else if (['swap_open','swap_lock','swap_blind'].includes(st.phase)) {
+    const rs = document.getElementById('runStatus');
+    if (rs) rs.textContent = '';
+    if (phaseChanged) goStage(3); v4RenderOrders();
+  }
   else if (st.phase === 'g5_blind_pick') {
     if (!v4G5ReadyToPick && ROOM && ROOM.room_id) {
       try { if (localStorage.getItem('v4_g5_ready_' + ROOM.room_id) === '1') v4G5ReadyToPick = true; } catch (e) {}
     }
-    if (!v4G5ReadyToPick) goStage(4); else { goStage(3); v4RenderOrders(); }
+    if (phaseChanged) {
+      if (!v4G5ReadyToPick) goStage(4); else { goStage(3); }
+    }
+    if (v4G5ReadyToPick) v4RenderOrders();
     if (st.g5_match && seriesData && seriesData.matches && seriesData.matches.length < 5) {
       roomReplayLoaded = false;
     }
@@ -3882,7 +3896,7 @@ pollRoom = async function() {
         }).catch(()=>{ roomReplayLoaded = false; });
     }
   } else if (['running','running_g5'].includes(st.phase)) {
-    goStage(3);
+    if (phaseChanged) goStage(3);
     const rs = document.getElementById('runStatus');
     if (rs) rs.textContent = st.phase === 'running_g5'
       ? '🔥 雙方 G5 盲選已鎖定！後端正在計算 G5 決戰並錄製回放…'
@@ -3891,12 +3905,12 @@ pollRoom = async function() {
   } else if (['watching','finished'].includes(st.phase)) {
     const canReplay = (st.phase === 'finished') || (st.phase === 'watching' && st.is_host);
     if (!canReplay) {
-      goStage(3);
+      if (phaseChanged) goStage(3);
       const rs = document.getElementById('runStatus');
       if (rs) rs.textContent = '👀 比賽已計算完成（防劇透中），等待房主觀看並按下「揭曉總結」…';
       return;
     }
-    goStage(4);
+    if (phaseChanged) goStage(4);
     if (st.g5_match && seriesData && seriesData.matches && seriesData.matches.length < 5) {
       roomReplayLoaded = false;
     }

@@ -10,7 +10,15 @@
 
 ---
 
-## 最新動態：BP Draft Cup v4 / v4.1（獨立於 v3.1，port `3196`）
+## 最新動態：BP Draft Cup v4.6（終極 16 強・模組特化版，port `3197`）
+
+> 獨立目錄 👉 **[v4_6_cup/README.md](v4_6_cup/README.md)**｜角色圖鑑與外掛模組說明 👉 **[v4_6_cup/Character.md](v4_6_cup/Character.md)**
+> - 沿用 v4.1 賽制，更換為全新平衡、完成模組特化的 **終極 16 強角色池**（順序已打亂、不含模擬勝率）。
+> - `v4_6_cup/` **僅收錄賽制文件與圖鑑，不含任何 Bot 原始碼或外掛模組本體**。
+
+---
+
+## BP Draft Cup v4 / v4.1（獨立於 v3.1，port `3196`）
 
 > 獨立目錄 👉 **[v4_cup/README.md](v4_cup/README.md)**｜16 強角色圖鑑 👉 **[v4_cup/Character.md](v4_cup/Character.md)**
 > - **16 強無預算精品池**：全員無階級、無透支，`4,800` 場實測高低差僅 **`9.33%`**（`45.0%～54.3%`，`Err=0`）。

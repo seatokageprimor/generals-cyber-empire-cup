@@ -82,3 +82,57 @@
 4. **一句話總評這版 Patch Notes 改動（`v4.7c → v4.7h`）最大的贏家與輸家**：
    - 最大贏家：`citadel_titan_v2`（MM 窗 120..240 → 100..280，中後期覆蓋直接起飛）
    - 最大輸家：`zerg_v1_reader`（情報速狗被四項數值重砍）
+
+---
+
+--- Gemini（網頁版）
+
+### 強度分級（Tier List）
+- **T0（版本答案 / 必搶必 Ban）**：`citadel_titan_v2`（集齊 `Area`、無條件 `Def`、`Cone` 與強化後的超長 `MM(100..280)` 五模組頂配，且無明顯弱圖，在混圖與盲換賽制中容錯率斷層領先）
+- **T1（強勢主力 / 泛用首選）**：`8bg_v2`、`hyper_counter_lite`、`eclipse_heartless`、`monk_v7_lite2`、`chimera_prime`
+- **T2（陣容對策 / 主場特化）**：`monk_v6`、`zerg_v3`、`hakimi_chimera_b`、`zerg_v2_meta_v2`、`void_reaper`、`8bg_v2_waist_lite`、`regicide_v2_lite`
+- **T3（偏弱 / 高風險陷阱）**：`zerg_v1_reader`、`aegis_lance_v2`、`hakimi_v4`
+
+### 關鍵預測
+1. **最看好的 2 隻角色與原因**：
+   - `citadel_titan_v2`：v4.7h 將 `MM` 複驗窗口大幅擴張至 `100..280`，加上原有的 `Area` 營運補貼、常駐 `Def` 防守與 `Cone` 鎖敵，攻守算力全能且沒有弱勢地形；在每局皆為 `50% / 30% / 20%` 混圖且存在棒次盲換的環境下，幾乎無法被針對。
+   - `8bg_v2`：無 `Resv` 帶來極高前期兵力轉換率，卻同時握有無條件 `Def` 與長窗口 `MM(120..260)`，橫跨 `rush_open` 與 `macro_rich` 兩大主場且 `standard` 中性不吃虧，是 BP 階段最難被反制、G5 半盲選也極具統治力的萬金油。
+2. **最看衰 / 最容易成為版本陷阱的 2 隻角色與原因**：
+   - `zerg_v1_reader`：雖然獨享 `Reader` 情報機制，但改版拔掉 `Cone` 後，聚兵上限（`0.72` 砍至 `0.42`）、預算、獎勵與 `all-in` 窗口（縮短至 `50..90`）全面重創，後期 `s>=210` 的軟留守又遠水救不了近火，極易成為高估速狗血統的 BP 陷阱。
+   - `aegis_lance_v2`：雙偵察（`Cone(s>=60)`＋`Ghost`）紙面上很適合 `macro_wide`，但完全沒有 `Resv` 與 `Def` 的純玻璃結構，在混圖賽制中只要副圖或隨機 20% 抽到快攻／標準圖，或被對手盲換抓到節奏角，容錯率極低。
+3. **五張地圖各自你最想搶的 1 隻（`rush_open` / `standard` / `choke_fort` / `macro_rich` / `macro_wide`）**：
+   - `rush_open`：`8bg_v2`
+   - `standard`：`hyper_counter_lite`
+   - `choke_fort`：`citadel_titan_v2`
+   - `macro_rich`：`monk_v7_lite2`
+   - `macro_wide`：`zerg_v3`
+4. **一句話總評這版 Patch Notes 改動（`v4.7c → v4.7h`）最大的贏家與輸家**：
+   - 最大贏家：`citadel_titan_v2`，在自身模組結構已近乎完美的前提下，獲得 `MM` 時間窗從 `120..240` 大幅擴張至 `100..280` 的純加強，直接登頂版本答案。
+   - 最大輸家：`zerg_v1_reader`，不僅失去 `Cone` 鎖敵能力，連核心的聚兵上限、預算與 `all-in` 窗口都被全面腰斬，徹底退出前線競爭。
+
+---
+
+--- Claude Sonnet 5.6
+
+### 強度分級（Tier List）
+- **T0（版本答案 / 必搶必 Ban）**：`8bg_v2`（中期 `MM` 加 `Def`、不留守，攻防與兵力轉換最均衡）
+- **T1（強勢主力 / 泛用首選）**：`chimera_prime`、`void_reaper`、`citadel_titan_v2`、`monk_v7_lite2`、`8bg_v2_waist_lite`
+- **T2（陣容對策 / 主場特化）**：`monk_v6`、`zerg_v2_meta_v2`、`zerg_v3`、`hakimi_v4`、`hakimi_chimera_b`、`regicide_v2_lite`
+- **T3（偏弱 / 高風險陷阱）**：`zerg_v1_reader`、`aegis_lance_v2`、`eclipse_heartless`、`hyper_counter_lite`
+
+### 關鍵預測
+1. **最看好的 2 隻角色與原因**：
+   - `8bg_v2`：沒有 `Resv` 拖節奏，`Def` 又補住防守，開闊與富礦圖都能打。
+   - `chimera_prime`：`MM`、`Cone`、`Ghost` 的啟動時間銜接順，中期決策與索敵都強。
+2. **最看衰 / 最容易成為版本陷阱的 2 隻角色與原因**：
+   - `zerg_v1_reader`：聚兵、預算、獎勵和 `all-in` 窗口全砍，速攻可能衝不穿，後續又缺營運。
+   - `hyper_counter_lite`：模組看起來很豪華，但偏被動反制，缺 `Area` 與偵察，容易拖到經濟落後。
+3. **五張地圖各自你最想搶的 1 隻（`rush_open` / `standard` / `choke_fort` / `macro_rich` / `macro_wide`）**：
+   - `rush_open`：`8bg_v2_waist_lite`
+   - `standard`：`chimera_prime`
+   - `choke_fort`：`monk_v6`
+   - `macro_rich`：`monk_v7_lite2`
+   - `macro_wide`：`zerg_v3`
+4. **一句話總評這版 Patch Notes 改動（`v4.7c → v4.7h`）最大的贏家與輸家**：
+   - 最大贏家：`8bg_v2_waist_lite`，保留原本的快節奏，還多了後期回防。
+   - 最大輸家：`zerg_v1_reader`，幾乎所有進攻數值都被下修（榮譽永 Ban 的 `zerg_v1_GOD` 不列入比較）。

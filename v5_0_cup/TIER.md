@@ -78,3 +78,22 @@
 - **版本陷阱／暗馬**：
   - 版本陷阱：`hellfire_hydra_dragon`（半殘 `PCST`＋無 `MM`＋弱快攻，紙面賣相大於實戰容錯）
   - 版本暗馬：`8bg_v2_waist_lite`（寬大後期少數兼具 `MM+Waist` 的奇襲角）
+
+---
+
+## 五、Gemini Neon 盲測
+
+- **T0（版本絕對核心）**：`xuanyuan_longzun_v6`、`iron_piston`、`xuanyuan_longzun_v5`
+- **T1（強勢版本解答）**：`hellfire_hydra_dragon`、`void_reaper`、`citadel_titan_v2`、`white_tiger_hydra`
+- **T2（功能型／地形特化）**：`bastion_cut`、`zerg_v3`、`8bg_v2_waist_lite`、`aegis_lance_v2`、`zerg_v1_reader`、`proxy_cannon_v2`、`hydra_flow_v3`
+- **T3（版本邊緣／結構弱勢）**：`zerg_v2_meta_v2`、`monk_v7_lite2`、`Gemini`、`hakimi_v4`
+- **硬克制預測 3 組**：
+  1. `void_reaper` / `bastion_cut` → `xuanyuan_longzun_v5` / `hellfire_hydra_dragon` / `iron_piston`
+  2. `xuanyuan_longzun_v5` → `white_tiger_hydra` / `bastion_cut`
+  3. `iron_piston` / `citadel_titan_v2` → `zerg_v1_reader` / `void_reaper`
+- **BP 先 Ban**：`xuanyuan_longzun_v6` ＞ `iron_piston` ＞ `white_tiger_hydra`
+- **BP 先搶**：`longzun_v6` / `iron_piston` ＞ `longzun_v5` ＞ `void_reaper` ＞ `hellfire_hydra_dragon`
+- **版本陷阱預測**：
+  - 紙面超強易翻車：`hellfire_hydra_dragon`（半殘 `PCST`＋留守收斂，切換期怕速攻）
+  - 紙面被砍仍有奇效：`hydra_flow_v3`（移除重裝外掛後單點矛頭輕快）
+  - G5 盲選暴斃風險：`white_tiger_hydra`（零 `Resv/Def` 撞到狹口即崩）

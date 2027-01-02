@@ -10,7 +10,15 @@
 
 ---
 
-## 最新動態：BP Draft Cup v4.7（終極 16 強・時間窗 Meta 版，port `3198`）
+## 最新動態：Generals Arena v5.0（新紀元 18 強封板版）
+
+> 獨立目錄 👉 **[v5_0_cup/README.md](v5_0_cup/README.md)**｜無劇透角色圖鑑與 Patch Notes 👉 **[v5_0_cup/Character.md](v5_0_cup/Character.md)**
+> - 正式擴編為 **18 強**（10 隻非 `monk`／聖獸混種獨立框架 + 8 隻 `monk` 偏科家族），新增 **`hellfire_hydra_dragon`（極境・焚星鎮獄之龍皇）** 與 **`white_tiger_hydra`（無間・萬獸喋血之煞星虎皇）**。
+> - `v5_0_cup/` **僅收錄公開文件與無劇透圖鑑，不含任何 Bot 原始碼、模組本體或模擬勝率**。
+
+---
+
+## BP Draft Cup v4.7（終極 16 強・時間窗 Meta 版，port `3198`）
 
 > 獨立目錄 👉 **[v4_7_cup/README.md](v4_7_cup/README.md)**｜無劇透角色手冊與 Patch Notes 👉 **[v4_7_cup/Character.md](v4_7_cup/Character.md)**
 > - 導入 **L4 模組時間窗（`A <= s <= B`）與 LoL 風格 Patch Notes**，新增跨時代諸神戰封神禁角 **`zerg_v1_GOD`（速狗神）榮譽永 BAN 位**。

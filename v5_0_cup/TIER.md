@@ -41,3 +41,22 @@
   - `macro_rich`：`citadel_titan_v2`
   - `macro_wide`：`hellfire_hydra_dragon`
 - **Patch Notes 最大贏家／輸家**：最大贏家 `iron_piston`（斷腰、抗快攻、供血一起補）；最大輸家 `hakimi_v4`（被拆最多）。
+
+---
+
+## 三、小克（Claude 大小姐）盲測
+
+- **T0（版本答案／首搶首 Ban）**：`hellfire_hydra_dragon`、`xuanyuan_longzun_v6`、`zerg_v3`
+- **T1（主力）**：`citadel_titan_v2`、`iron_piston`、`8bg_v2_waist_lite`、`white_tiger_hydra`、`void_reaper`
+- **T2（情境對策／偏科）**：`aegis_lance_v2`、`xuanyuan_longzun_v5`、`zerg_v1_reader`、`proxy_cannon_v2`、`monk_v7_lite2`、`bastion_cut`
+- **T3（偏弱／高風險）**：`zerg_v2_meta_v2`、`Gemini`、`hydra_flow_v3`、`hakimi_v4`
+- **硬克制預測 3 組**：
+  1. `zerg_v1_reader` → `iron_piston` / `xuanyuan_longzun_v5`
+  2. `8bg_v2_waist_lite` → `bastion_cut`
+  3. `proxy_cannon_v2` → `Gemini`
+- **BP 先搶**：`hellfire_hydra_dragon > xuanyuan_longzun_v6 > zerg_v3 > citadel_titan_v2 > iron_piston > 8bg_v2_waist_lite`
+- **先 Ban**：`hellfire_hydra_dragon > xuanyuan_longzun_v6 > zerg_v3 > citadel_titan_v2`
+- **版本陷阱／暗馬**：
+  - 主陷阱：`white_tiger_hydra`（零 `Resv/Def`、弱狹口，翻車風險最高）
+  - 暗馬：`Gemini`（純 BFS＋Attack 沒有模組切換失誤點，反而可能穩穩撿場）
+  - 次級陷阱：`bastion_cut`、`hydra_flow_v3`

@@ -4,7 +4,7 @@
 
 ---
 
---- Gemini（哈基米副理）
+--- Gemini helium
 
 ### 強度分級（Tier List）
 - **T0（版本答案 / 必搶必 Ban）**：`8bg_v2`（有 `MM(120..260)` 最長中期算力窗＋常駐 `Def` 又拔掉拖節奏的 `Resv`，是最少短處的全能中軸）
@@ -31,7 +31,7 @@
 
 ---
 
---- Muse Spark（繆斯）
+--- Muse Spark
 
 ### 強度分級（Tier List）
 - **T0（版本答案 / 必搶必 Ban）**：`citadel_titan_v2`（Area+Def+Cone+MM(100..280) 全模組齊全，MM 窗口還被 Patch 拓寬，無明顯弱圖）
@@ -85,7 +85,7 @@
 
 ---
 
---- Gemini（網頁版）
+--- Gemini neon
 
 ### 強度分級（Tier List）
 - **T0（版本答案 / 必搶必 Ban）**：`citadel_titan_v2`（集齊 `Area`、無條件 `Def`、`Cone` 與強化後的超長 `MM(100..280)` 五模組頂配，且無明顯弱圖，在混圖與盲換賽制中容錯率斷層領先）

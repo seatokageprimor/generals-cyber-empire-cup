@@ -44,7 +44,7 @@
 
 ---
 
-## 三、小克（Claude 大小姐）盲測
+## 三、DeepSeek 盲測
 
 - **T0（版本答案／首搶首 Ban）**：`hellfire_hydra_dragon`、`xuanyuan_longzun_v6`、`zerg_v3`
 - **T1（主力）**：`citadel_titan_v2`、`iron_piston`、`8bg_v2_waist_lite`、`white_tiger_hydra`、`void_reaper`
@@ -60,3 +60,21 @@
   - 主陷阱：`white_tiger_hydra`（零 `Resv/Def`、弱狹口，翻車風險最高）
   - 暗馬：`Gemini`（純 BFS＋Attack 沒有模組切換失誤點，反而可能穩穩撿場）
   - 次級陷阱：`bastion_cut`、`hydra_flow_v3`
+
+---
+
+## 四、Gemini Helium 盲測
+
+- **T0（版本答案／全方位核心）**：`iron_piston`、`xuanyuan_longzun_v6`
+- **T1（一線主力）**：`xuanyuan_longzun_v5`、`hellfire_hydra_dragon`、`hydra_flow_v3`、`citadel_titan_v2`、`void_reaper`
+- **T2（特化拼圖）**：`white_tiger_hydra`、`proxy_cannon_v2`、`8bg_v2_waist_lite`、`zerg_v3`、`aegis_lance_v2`、`zerg_v2_meta_v2`
+- **T3（下水道／大改受災戶）**：`bastion_cut`、`zerg_v1_reader`、`monk_v7_lite2`、`Gemini`、`hakimi_v4`
+- **硬克制預測 3 組**：
+  1. `void_reaper` 剋 `hellfire_hydra_dragon`（快攻＋`MM`＋`Cone` 打弱快攻且無 `MM` 的龍皇）
+  2. `proxy_cannon_v2` 剋 `white_tiger_hydra`（貼邊隱匿走廊懲罰零防禦後場）
+  3. `xuanyuan_longzun_v5` 剋 `zerg_v3`（狹口 4-Ply AB＋`MCMF` 精算洪流）
+- **BP 先搶**：`xuanyuan_longzun_v6` ＞ `iron_piston` ＞ `void_reaper`
+- **先 Ban**：`iron_piston` ＞ `xuanyuan_longzun_v6` ＞ `void_reaper` / `xuanyuan_longzun_v5`
+- **版本陷阱／暗馬**：
+  - 版本陷阱：`hellfire_hydra_dragon`（半殘 `PCST`＋無 `MM`＋弱快攻，紙面賣相大於實戰容錯）
+  - 版本暗馬：`8bg_v2_waist_lite`（寬大後期少數兼具 `MM+Waist` 的奇襲角）

@@ -61,4 +61,4 @@
 
 - 本機啟動（不含於本 repo）：`v4_7/v4_web/v4_web_server.py --port 3198` → `http://127.0.0.1:3198`
 
-詳見無劇透精簡角色手冊與 Patch Notes：👉 **[Character.md](Character.md)**
+詳見無劇透精簡角色手冊與 Patch Notes：👉 **[Character.md](Character.md)**｜各家 AI 盲測 Tier List：👉 **[TIER.md](TIER.md)**

@@ -23,3 +23,21 @@
 - **版本陷阱**：
   - 正向陷阱：`white_tiger_hydra`（紙面玻璃速攻 `PCST` 很強，實際零防弱狹口容易被控場拖死）
   - 反向陷阱：`hakimi_v4`（紙面拔光很弱，龜守狹口可能偷雞）
+
+---
+
+## 二、Claude Sonnet 5.6 盲測（備註：舊角看過 v4.7 實測，非全盲）
+
+- **T0（版本答案 / 必搶必 Ban）**：`xuanyuan_longzun_v6`（`MM`、`Cone`、`PCST`、`MCMF` 齊全，架構又比 v5 精簡）
+- **T1（強勢主力 / 泛用首選）**：`xuanyuan_longzun_v5`、`hellfire_hydra_dragon`、`iron_piston`、`citadel_titan_v2`、`void_reaper`
+- **T2（陣容對策 / 主場特化）**：`bastion_cut`、`hydra_flow_v3`、`proxy_cannon_v2`、`zerg_v3`、`8bg_v2_waist_lite`、`monk_v7_lite2`、`aegis_lance_v2`、`zerg_v2_meta_v2`
+- **T3（偏弱 / 高風險陷阱）**：`white_tiger_hydra`、`zerg_v1_reader`、`Gemini`、`hakimi_v4`
+- **最看好 2 隻**：`xuanyuan_longzun_v6`（短板最少）、`hellfire_hydra_dragon`（三勢場＋`Reader`＋近身 `PCST`）
+- **最看衰 / 版本陷阱 2 隻**：`white_tiger_hydra`（零防禦易崩）、`hakimi_v4`（突襲聚兵幾乎拆光）
+- **五圖各自最想搶**：
+  - `rush_open`：`bastion_cut`
+  - `standard`：`xuanyuan_longzun_v6`
+  - `choke_fort`：`xuanyuan_longzun_v5`
+  - `macro_rich`：`citadel_titan_v2`
+  - `macro_wide`：`hellfire_hydra_dragon`
+- **Patch Notes 最大贏家／輸家**：最大贏家 `iron_piston`（斷腰、抗快攻、供血一起補）；最大輸家 `hakimi_v4`（被拆最多）。

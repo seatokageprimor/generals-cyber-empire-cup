@@ -10,7 +10,15 @@
 
 ---
 
-## 最新動態：BP Draft Cup v4.6（終極 16 強・模組特化版，port `3197`）
+## 最新動態：BP Draft Cup v4.7（終極 16 強・時間窗 Meta 版，port `3198`）
+
+> 獨立目錄 👉 **[v4_7_cup/README.md](v4_7_cup/README.md)**｜無劇透角色手冊與 Patch Notes 👉 **[v4_7_cup/Character.md](v4_7_cup/Character.md)**
+> - 導入 **L4 模組時間窗（`A <= s <= B`）與 LoL 風格 Patch Notes**，新增跨時代諸神戰封神禁角 **`zerg_v1_GOD`（速狗神）榮譽永 BAN 位**。
+> - `v4_7_cup/` **僅收錄賽制文件與無劇透手冊，不含任何 Bot 原始碼或模擬勝率**。
+
+---
+
+## BP Draft Cup v4.6（終極 16 強・模組特化版，port `3197`）
 
 > 獨立目錄 👉 **[v4_6_cup/README.md](v4_6_cup/README.md)**｜角色圖鑑與外掛模組說明 👉 **[v4_6_cup/Character.md](v4_6_cup/Character.md)**
 > - 沿用 v4.1 賽制，更換為全新平衡、完成模組特化的 **終極 16 強角色池**（順序已打亂、不含模擬勝率）。
